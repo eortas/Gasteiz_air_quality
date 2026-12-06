@@ -8,16 +8,16 @@
     1,
     2
   ],
-  "generated_at": "2026-12-05T21:06:03.399306+00:00",
+  "generated_at": "2026-12-06T02:03:01.321543+00:00",
   "model_version": "forecast_v10",
   "run_type": "production",
   "source_date": "2026-12-05",
   "weather_source": "open-meteo",
   "targets": {
     "NO2_zbe_d1": {
-      "prediction": 5.9,
-      "lower": 2.06,
-      "upper": 9.74,
+      "prediction": 6.11,
+      "lower": 2.27,
+      "upper": 9.95,
       "rmse_cv": 1.5681,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -29,16 +29,12 @@
         "base_value": 5.97,
         "positive_top": [
           {
-            "feature": "traffic_volume",
-            "value": 0.42
-          },
-          {
             "feature": "fc_HDD_d1",
-            "value": 0.25
+            "value": 0.26
           },
           {
             "feature": "fc_wind_gusts_10m_d1",
-            "value": 0.15
+            "value": 0.16
           },
           {
             "feature": "fc_wind_speed_10m_d1",
@@ -47,6 +43,10 @@
           {
             "feature": "ICA_zbe",
             "value": 0.13
+          },
+          {
+            "feature": "air_stations_valid_out",
+            "value": 0.12
           }
         ],
         "negative_top": [
@@ -59,29 +59,29 @@
             "value": -0.29
           },
           {
-            "feature": "sunshine_duration",
-            "value": -0.24
-          },
-          {
-            "feature": "boundary_layer_height",
-            "value": -0.22
-          },
-          {
             "feature": "d1_is_weekend",
             "value": -0.19
+          },
+          {
+            "feature": "air_stations_valid_zbe",
+            "value": -0.18
+          },
+          {
+            "feature": "fc_wind_direction_10m_d1",
+            "value": -0.15
           }
         ],
         "narrative": {
-          "es": "Para mañana se estima una concentración de NO2 de 5.9 µg/m³ en la zona ZBE, frente a la media habitual de 6.0 µg/m³. Esta tendencia viene determinada principalmente por la dinámica meteorológica y el volumen de emisiones locales, donde factores como traffic_volume (+0.42), fc_HDD_d1 (+0.25), Ráfagas de viento (+0.15) actúan incrementando los niveles atmosféricos.\n\nPor otra parte, la ventilación del valle de Vitoria y condiciones meteorológicas como exp_traffic_volume_d1 (-0.31), exp_traffic_recent_volume_d1 (-0.29), sunshine_duration (-0.24) contribuyen a limitar la acumulación de contaminantes, manteniendo la calidad del aire en niveles aceptables dentro de la ciudad.",
-          "eu": "Bihar NO2 kontzentrazioa 5.9 µg/m³-koa izatea aurreikusten da ZBE eremuan, ohiko 6.0 µg/m³-ko batez bestekoaren aldean. Joera hau egoera meteorologikoak eta bertako isurketek baldintzatzen dute, bereziki traffic_volume (+0.42), fc_HDD_d1 (+0.25), Ráfagas de viento (+0.15) bezalako faktoreek kontzentrazioa handituz.\n\nBeste alde batetik, Gasteizko haraneko aireztapenak eta exp_traffic_volume_d1 (-0.31), exp_traffic_recent_volume_d1 (-0.29), sunshine_duration (-0.24) bezalako baldintzek kutsatzaileen metaketa mugatzen laguntzen dute, airearen kalitatea maila egokietan mantenduz."
+          "es": "Para mañana se estima una concentración de NO2 de 6.1 µg/m³ en la zona ZBE, frente a la media habitual de 6.0 µg/m³. Esta tendencia viene determinada principalmente por la dinámica meteorológica y el volumen de emisiones locales, donde factores como fc_HDD_d1 (+0.26), Ráfagas de viento (+0.16), Velocidad del viento (+0.13) actúan incrementando los niveles atmosféricos.\n\nPor otra parte, la ventilación del valle de Vitoria y condiciones meteorológicas como exp_traffic_volume_d1 (-0.31), exp_traffic_recent_volume_d1 (-0.29), d1_is_weekend (-0.19) contribuyen a limitar la acumulación de contaminantes, manteniendo la calidad del aire en niveles aceptables dentro de la ciudad.",
+          "eu": "Bihar NO2 kontzentrazioa 6.1 µg/m³-koa izatea aurreikusten da ZBE eremuan, ohiko 6.0 µg/m³-ko batez bestekoaren aldean. Joera hau egoera meteorologikoak eta bertako isurketek baldintzatzen dute, bereziki fc_HDD_d1 (+0.26), Ráfagas de viento (+0.16), Velocidad del viento (+0.13) bezalako faktoreek kontzentrazioa handituz.\n\nBeste alde batetik, Gasteizko haraneko aireztapenak eta exp_traffic_volume_d1 (-0.31), exp_traffic_recent_volume_d1 (-0.29), d1_is_weekend (-0.19) bezalako baldintzek kutsatzaileen metaketa mugatzen laguntzen dute, airearen kalitatea maila egokietan mantenduz."
         },
         "explanation_method": "weighted_additive_components"
       }
     },
     "NO2_out_d1": {
-      "prediction": 6.99,
-      "lower": 1.33,
-      "upper": 12.65,
+      "prediction": 7.13,
+      "lower": 1.47,
+      "upper": 12.79,
       "rmse_cv": 2.3025,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -93,24 +93,24 @@
         "base_value": 6.34,
         "positive_top": [
           {
-            "feature": "traffic_volume",
-            "value": 0.62
-          },
-          {
             "feature": "fc_HDD_d1",
-            "value": 0.53
+            "value": 0.54
           },
           {
             "feature": "fc_wind_gusts_10m_d1",
-            "value": 0.31
+            "value": 0.32
           },
           {
             "feature": "fc_wind_speed_10m_d1",
-            "value": 0.31
+            "value": 0.3
           },
           {
             "feature": "air_stations_valid_zbe",
-            "value": 0.22
+            "value": 0.23
+          },
+          {
+            "feature": "NO2_out",
+            "value": 0.19
           }
         ],
         "negative_top": [
@@ -128,24 +128,24 @@
           },
           {
             "feature": "boundary_layer_height",
-            "value": -0.31
+            "value": -0.22
           },
           {
-            "feature": "temp_range",
-            "value": -0.2
+            "feature": "fc_wind_direction_10m_d1",
+            "value": -0.19
           }
         ],
         "narrative": {
-          "es": "Para mañana se estima una concentración de NO2 de 7.0 µg/m³ en la zona OUT, frente a la media habitual de 6.3 µg/m³. Esta tendencia viene determinada principalmente por la dinámica meteorológica y el volumen de emisiones locales, donde factores como traffic_volume (+0.62), fc_HDD_d1 (+0.53), Ráfagas de viento (+0.31) actúan incrementando los niveles atmosféricos.\n\nPor otra parte, la ventilación del valle de Vitoria y condiciones meteorológicas como exp_traffic_volume_d1 (-0.57), fc_relative_humidity_2m_d1 (-0.53), exp_traffic_recent_volume_d1 (-0.49) contribuyen a limitar la acumulación de contaminantes, manteniendo la calidad del aire en niveles aceptables dentro de la ciudad.",
-          "eu": "Bihar NO2 kontzentrazioa 7.0 µg/m³-koa izatea aurreikusten da OUT eremuan, ohiko 6.3 µg/m³-ko batez bestekoaren aldean. Joera hau egoera meteorologikoak eta bertako isurketek baldintzatzen dute, bereziki traffic_volume (+0.62), fc_HDD_d1 (+0.53), Ráfagas de viento (+0.31) bezalako faktoreek kontzentrazioa handituz.\n\nBeste alde batetik, Gasteizko haraneko aireztapenak eta exp_traffic_volume_d1 (-0.57), fc_relative_humidity_2m_d1 (-0.53), exp_traffic_recent_volume_d1 (-0.49) bezalako baldintzek kutsatzaileen metaketa mugatzen laguntzen dute, airearen kalitatea maila egokietan mantenduz."
+          "es": "Para mañana se estima una concentración de NO2 de 7.1 µg/m³ en la zona OUT, frente a la media habitual de 6.3 µg/m³. Esta tendencia viene determinada principalmente por la dinámica meteorológica y el volumen de emisiones locales, donde factores como fc_HDD_d1 (+0.54), Ráfagas de viento (+0.32), Velocidad del viento (+0.3) actúan incrementando los niveles atmosféricos.\n\nPor otra parte, la ventilación del valle de Vitoria y condiciones meteorológicas como exp_traffic_volume_d1 (-0.57), fc_relative_humidity_2m_d1 (-0.53), exp_traffic_recent_volume_d1 (-0.49) contribuyen a limitar la acumulación de contaminantes, manteniendo la calidad del aire en niveles aceptables dentro de la ciudad.",
+          "eu": "Bihar NO2 kontzentrazioa 7.1 µg/m³-koa izatea aurreikusten da OUT eremuan, ohiko 6.3 µg/m³-ko batez bestekoaren aldean. Joera hau egoera meteorologikoak eta bertako isurketek baldintzatzen dute, bereziki fc_HDD_d1 (+0.54), Ráfagas de viento (+0.32), Velocidad del viento (+0.3) bezalako faktoreek kontzentrazioa handituz.\n\nBeste alde batetik, Gasteizko haraneko aireztapenak eta exp_traffic_volume_d1 (-0.57), fc_relative_humidity_2m_d1 (-0.53), exp_traffic_recent_volume_d1 (-0.49) bezalako baldintzek kutsatzaileen metaketa mugatzen laguntzen dute, airearen kalitatea maila egokietan mantenduz."
         },
         "explanation_method": "weighted_additive_components"
       }
     },
     "PM10_zbe_d1": {
-      "prediction": 14.14,
-      "lower": 3.71,
-      "upper": 24.57,
+      "prediction": 14.41,
+      "lower": 3.98,
+      "upper": 24.84,
       "rmse_cv": 4.5607,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -158,7 +158,7 @@
         "positive_top": [
           {
             "feature": "wind_speed_10m",
-            "value": 0.25
+            "value": 0.26
           },
           {
             "feature": "wind_gusts_10m",
@@ -169,7 +169,7 @@
             "value": 0.16
           },
           {
-            "feature": "fc_wind_gusts_10m_d1",
+            "feature": "ventilation_index",
             "value": 0.15
           },
           {
@@ -180,10 +180,6 @@
         "negative_top": [
           {
             "feature": "PM2.5_zbe",
-            "value": -0.55
-          },
-          {
-            "feature": "PM10_zbe",
             "value": -0.54
           },
           {
@@ -191,25 +187,29 @@
             "value": -0.51
           },
           {
+            "feature": "PM10_zbe",
+            "value": -0.5
+          },
+          {
             "feature": "PM10_out_lag_1d",
-            "value": -0.3
+            "value": -0.29
           },
           {
             "feature": "PM2.5_out",
-            "value": -0.27
+            "value": -0.28
           }
         ],
         "narrative": {
-          "es": "Para mañana se estima una concentración de PM10 de 14.1 µg/m³ en la zona ZBE, frente a la media habitual de 16.7 µg/m³. Esta tendencia viene determinada principalmente por la dinámica meteorológica y el volumen de emisiones locales, donde factores como wind_speed_10m (+0.25), wind_gusts_10m (+0.24), ICA_zbe (+0.16) actúan incrementando los niveles atmosféricos.\n\nPor otra parte, la ventilación del valle de Vitoria y condiciones meteorológicas como PM2.5_zbe (-0.55), PM10_zbe (-0.54), PM10_out (-0.51) contribuyen a limitar la acumulación de contaminantes, manteniendo la calidad del aire en niveles aceptables dentro de la ciudad.",
-          "eu": "Bihar PM10 kontzentrazioa 14.1 µg/m³-koa izatea aurreikusten da ZBE eremuan, ohiko 16.7 µg/m³-ko batez bestekoaren aldean. Joera hau egoera meteorologikoak eta bertako isurketek baldintzatzen dute, bereziki wind_speed_10m (+0.25), wind_gusts_10m (+0.24), ICA_zbe (+0.16) bezalako faktoreek kontzentrazioa handituz.\n\nBeste alde batetik, Gasteizko haraneko aireztapenak eta PM2.5_zbe (-0.55), PM10_zbe (-0.54), PM10_out (-0.51) bezalako baldintzek kutsatzaileen metaketa mugatzen laguntzen dute, airearen kalitatea maila egokietan mantenduz."
+          "es": "Para mañana se estima una concentración de PM10 de 14.4 µg/m³ en la zona ZBE, frente a la media habitual de 16.7 µg/m³. Esta tendencia viene determinada principalmente por la dinámica meteorológica y el volumen de emisiones locales, donde factores como wind_speed_10m (+0.26), wind_gusts_10m (+0.24), ICA_zbe (+0.16) actúan incrementando los niveles atmosféricos.\n\nPor otra parte, la ventilación del valle de Vitoria y condiciones meteorológicas como PM2.5_zbe (-0.54), PM10_out (-0.51), PM10_zbe (-0.5) contribuyen a limitar la acumulación de contaminantes, manteniendo la calidad del aire en niveles aceptables dentro de la ciudad.",
+          "eu": "Bihar PM10 kontzentrazioa 14.4 µg/m³-koa izatea aurreikusten da ZBE eremuan, ohiko 16.7 µg/m³-ko batez bestekoaren aldean. Joera hau egoera meteorologikoak eta bertako isurketek baldintzatzen dute, bereziki wind_speed_10m (+0.26), wind_gusts_10m (+0.24), ICA_zbe (+0.16) bezalako faktoreek kontzentrazioa handituz.\n\nBeste alde batetik, Gasteizko haraneko aireztapenak eta PM2.5_zbe (-0.54), PM10_out (-0.51), PM10_zbe (-0.5) bezalako baldintzek kutsatzaileen metaketa mugatzen laguntzen dute, airearen kalitatea maila egokietan mantenduz."
         },
         "explanation_method": "weighted_additive_components"
       }
     },
     "PM10_out_d1": {
-      "prediction": 13.72,
-      "lower": 6.46,
-      "upper": 20.99,
+      "prediction": 14.36,
+      "lower": 7.09,
+      "upper": 21.63,
       "rmse_cv": 3.8634,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -222,7 +222,7 @@
         "positive_top": [
           {
             "feature": "wind_speed_10m",
-            "value": 0.27
+            "value": 0.28
           },
           {
             "feature": "ventilation_index",
@@ -230,25 +230,25 @@
           },
           {
             "feature": "wind_gusts_10m",
-            "value": 0.2
-          },
-          {
-            "feature": "boundary_layer_height",
             "value": 0.19
           },
           {
             "feature": "fc_wind_gusts_10m_d1",
-            "value": 0.18
+            "value": 0.17
+          },
+          {
+            "feature": "boundary_layer_height",
+            "value": 0.16
           }
         ],
         "negative_top": [
           {
             "feature": "PM10_out",
-            "value": -0.81
+            "value": -0.76
           },
           {
             "feature": "PM2.5_out",
-            "value": -0.63
+            "value": -0.66
           },
           {
             "feature": "PM10_out_lag_1d",
@@ -256,24 +256,24 @@
           },
           {
             "feature": "PM2.5_zbe",
-            "value": -0.37
+            "value": -0.38
           },
           {
-            "feature": "temp_range",
-            "value": -0.34
+            "feature": "traffic_sensors",
+            "value": -0.14
           }
         ],
         "narrative": {
-          "es": "Para mañana se estima una concentración de PM10 de 13.7 µg/m³ en la zona OUT, frente a la media habitual de 16.7 µg/m³. Esta tendencia viene determinada principalmente por la dinámica meteorológica y el volumen de emisiones locales, donde factores como wind_speed_10m (+0.27), ventilation_index (+0.21), wind_gusts_10m (+0.2) actúan incrementando los niveles atmosféricos.\n\nPor otra parte, la ventilación del valle de Vitoria y condiciones meteorológicas como PM10_out (-0.81), PM2.5_out (-0.63), PM10_out_lag_1d (-0.56) contribuyen a limitar la acumulación de contaminantes, manteniendo la calidad del aire en niveles aceptables dentro de la ciudad.",
-          "eu": "Bihar PM10 kontzentrazioa 13.7 µg/m³-koa izatea aurreikusten da OUT eremuan, ohiko 16.7 µg/m³-ko batez bestekoaren aldean. Joera hau egoera meteorologikoak eta bertako isurketek baldintzatzen dute, bereziki wind_speed_10m (+0.27), ventilation_index (+0.21), wind_gusts_10m (+0.2) bezalako faktoreek kontzentrazioa handituz.\n\nBeste alde batetik, Gasteizko haraneko aireztapenak eta PM10_out (-0.81), PM2.5_out (-0.63), PM10_out_lag_1d (-0.56) bezalako baldintzek kutsatzaileen metaketa mugatzen laguntzen dute, airearen kalitatea maila egokietan mantenduz."
+          "es": "Para mañana se estima una concentración de PM10 de 14.4 µg/m³ en la zona OUT, frente a la media habitual de 16.7 µg/m³. Esta tendencia viene determinada principalmente por la dinámica meteorológica y el volumen de emisiones locales, donde factores como wind_speed_10m (+0.28), ventilation_index (+0.21), wind_gusts_10m (+0.19) actúan incrementando los niveles atmosféricos.\n\nPor otra parte, la ventilación del valle de Vitoria y condiciones meteorológicas como PM10_out (-0.76), PM2.5_out (-0.66), PM10_out_lag_1d (-0.56) contribuyen a limitar la acumulación de contaminantes, manteniendo la calidad del aire en niveles aceptables dentro de la ciudad.",
+          "eu": "Bihar PM10 kontzentrazioa 14.4 µg/m³-koa izatea aurreikusten da OUT eremuan, ohiko 16.7 µg/m³-ko batez bestekoaren aldean. Joera hau egoera meteorologikoak eta bertako isurketek baldintzatzen dute, bereziki wind_speed_10m (+0.28), ventilation_index (+0.21), wind_gusts_10m (+0.19) bezalako faktoreek kontzentrazioa handituz.\n\nBeste alde batetik, Gasteizko haraneko aireztapenak eta PM10_out (-0.76), PM2.5_out (-0.66), PM10_out_lag_1d (-0.56) bezalako baldintzek kutsatzaileen metaketa mugatzen laguntzen dute, airearen kalitatea maila egokietan mantenduz."
         },
         "explanation_method": "weighted_additive_components"
       }
     },
     "PM2.5_zbe_d1": {
-      "prediction": 10.8,
-      "lower": 5.88,
-      "upper": 15.73,
+      "prediction": 11.36,
+      "lower": 6.43,
+      "upper": 16.28,
       "rmse_cv": 2.5966,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -286,22 +286,22 @@
         "positive_top": [
           {
             "feature": "wind_gusts_10m",
-            "value": 0.19
-          },
-          {
-            "feature": "fc_relative_humidity_2m_d1",
-            "value": 0.18
-          },
-          {
-            "feature": "ICA_zbe",
-            "value": 0.16
-          },
-          {
-            "feature": "fc_wind_gusts_10m_d1",
-            "value": 0.15
+            "value": 0.2
           },
           {
             "feature": "wind_speed_10m",
+            "value": 0.18
+          },
+          {
+            "feature": "fc_relative_humidity_2m_d1",
+            "value": 0.17
+          },
+          {
+            "feature": "fc_wind_gusts_10m_d1",
+            "value": 0.17
+          },
+          {
+            "feature": "ICA_zbe",
             "value": 0.15
           }
         ],
@@ -316,28 +316,28 @@
           },
           {
             "feature": "PM2.5_out_lag_1d",
-            "value": -0.46
+            "value": -0.44
           },
           {
             "feature": "PM2.5_out",
             "value": -0.39
           },
           {
-            "feature": "temp_range",
-            "value": -0.33
+            "feature": "PM10_out",
+            "value": -0.14
           }
         ],
         "narrative": {
-          "es": "Para mañana se estima una concentración de PM2.5 de 10.8 µg/m³ en la zona ZBE, frente a la media habitual de 13.2 µg/m³. Esta tendencia viene determinada principalmente por la dinámica meteorológica y el volumen de emisiones locales, donde factores como wind_gusts_10m (+0.19), fc_relative_humidity_2m_d1 (+0.18), ICA_zbe (+0.16) actúan incrementando los niveles atmosféricos.\n\nPor otra parte, la ventilación del valle de Vitoria y condiciones meteorológicas como PM2.5_zbe (-0.54), PM2.5_zbe_lag_1d (-0.5), PM2.5_out_lag_1d (-0.46) contribuyen a limitar la acumulación de contaminantes, manteniendo la calidad del aire en niveles aceptables dentro de la ciudad.",
-          "eu": "Bihar PM2.5 kontzentrazioa 10.8 µg/m³-koa izatea aurreikusten da ZBE eremuan, ohiko 13.2 µg/m³-ko batez bestekoaren aldean. Joera hau egoera meteorologikoak eta bertako isurketek baldintzatzen dute, bereziki wind_gusts_10m (+0.19), fc_relative_humidity_2m_d1 (+0.18), ICA_zbe (+0.16) bezalako faktoreek kontzentrazioa handituz.\n\nBeste alde batetik, Gasteizko haraneko aireztapenak eta PM2.5_zbe (-0.54), PM2.5_zbe_lag_1d (-0.5), PM2.5_out_lag_1d (-0.46) bezalako baldintzek kutsatzaileen metaketa mugatzen laguntzen dute, airearen kalitatea maila egokietan mantenduz."
+          "es": "Para mañana se estima una concentración de PM2.5 de 11.4 µg/m³ en la zona ZBE, frente a la media habitual de 13.2 µg/m³. Esta tendencia viene determinada principalmente por la dinámica meteorológica y el volumen de emisiones locales, donde factores como wind_gusts_10m (+0.2), wind_speed_10m (+0.18), fc_relative_humidity_2m_d1 (+0.17) actúan incrementando los niveles atmosféricos.\n\nPor otra parte, la ventilación del valle de Vitoria y condiciones meteorológicas como PM2.5_zbe (-0.54), PM2.5_zbe_lag_1d (-0.5), PM2.5_out_lag_1d (-0.44) contribuyen a limitar la acumulación de contaminantes, manteniendo la calidad del aire en niveles aceptables dentro de la ciudad.",
+          "eu": "Bihar PM2.5 kontzentrazioa 11.4 µg/m³-koa izatea aurreikusten da ZBE eremuan, ohiko 13.2 µg/m³-ko batez bestekoaren aldean. Joera hau egoera meteorologikoak eta bertako isurketek baldintzatzen dute, bereziki wind_gusts_10m (+0.2), wind_speed_10m (+0.18), fc_relative_humidity_2m_d1 (+0.17) bezalako faktoreek kontzentrazioa handituz.\n\nBeste alde batetik, Gasteizko haraneko aireztapenak eta PM2.5_zbe (-0.54), PM2.5_zbe_lag_1d (-0.5), PM2.5_out_lag_1d (-0.44) bezalako baldintzek kutsatzaileen metaketa mugatzen laguntzen dute, airearen kalitatea maila egokietan mantenduz."
         },
         "explanation_method": "weighted_additive_components"
       }
     },
     "PM2.5_out_d1": {
-      "prediction": 11.29,
-      "lower": 6.02,
-      "upper": 16.56,
+      "prediction": 11.96,
+      "lower": 6.69,
+      "upper": 17.23,
       "rmse_cv": 2.8038,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -350,33 +350,33 @@
         "positive_top": [
           {
             "feature": "fc_relative_humidity_2m_d1",
-            "value": 0.28
-          },
-          {
-            "feature": "boundary_layer_height",
-            "value": 0.22
+            "value": 0.26
           },
           {
             "feature": "fc_wind_gusts_10m_d1",
-            "value": 0.22
+            "value": 0.23
+          },
+          {
+            "feature": "boundary_layer_height",
+            "value": 0.18
           },
           {
             "feature": "wind_speed_10m",
             "value": 0.16
           },
           {
-            "feature": "wind_gusts_10m",
+            "feature": "ventilation_index",
             "value": 0.13
           }
         ],
         "negative_top": [
           {
             "feature": "PM2.5_out_lag_1d",
-            "value": -0.73
+            "value": -0.72
           },
           {
             "feature": "PM2.5_out",
-            "value": -0.64
+            "value": -0.65
           },
           {
             "feature": "PM2.5_zbe",
@@ -384,24 +384,24 @@
           },
           {
             "feature": "PM2.5_zbe_lag_1d",
-            "value": -0.34
+            "value": -0.35
           },
           {
-            "feature": "temp_range",
+            "feature": "PM10_out",
             "value": -0.33
           }
         ],
         "narrative": {
-          "es": "Para mañana se estima una concentración de PM2.5 de 11.3 µg/m³ en la zona OUT, frente a la media habitual de 14.2 µg/m³. Esta tendencia viene determinada principalmente por la dinámica meteorológica y el volumen de emisiones locales, donde factores como fc_relative_humidity_2m_d1 (+0.28), boundary_layer_height (+0.22), Ráfagas de viento (+0.22) actúan incrementando los niveles atmosféricos.\n\nPor otra parte, la ventilación del valle de Vitoria y condiciones meteorológicas como PM2.5_out_lag_1d (-0.73), PM2.5_out (-0.64), PM2.5_zbe (-0.48) contribuyen a limitar la acumulación de contaminantes, manteniendo la calidad del aire en niveles aceptables dentro de la ciudad.",
-          "eu": "Bihar PM2.5 kontzentrazioa 11.3 µg/m³-koa izatea aurreikusten da OUT eremuan, ohiko 14.2 µg/m³-ko batez bestekoaren aldean. Joera hau egoera meteorologikoak eta bertako isurketek baldintzatzen dute, bereziki fc_relative_humidity_2m_d1 (+0.28), boundary_layer_height (+0.22), Ráfagas de viento (+0.22) bezalako faktoreek kontzentrazioa handituz.\n\nBeste alde batetik, Gasteizko haraneko aireztapenak eta PM2.5_out_lag_1d (-0.73), PM2.5_out (-0.64), PM2.5_zbe (-0.48) bezalako baldintzek kutsatzaileen metaketa mugatzen laguntzen dute, airearen kalitatea maila egokietan mantenduz."
+          "es": "Para mañana se estima una concentración de PM2.5 de 12.0 µg/m³ en la zona OUT, frente a la media habitual de 14.2 µg/m³. Esta tendencia viene determinada principalmente por la dinámica meteorológica y el volumen de emisiones locales, donde factores como fc_relative_humidity_2m_d1 (+0.26), Ráfagas de viento (+0.23), boundary_layer_height (+0.18) actúan incrementando los niveles atmosféricos.\n\nPor otra parte, la ventilación del valle de Vitoria y condiciones meteorológicas como PM2.5_out_lag_1d (-0.72), PM2.5_out (-0.65), PM2.5_zbe (-0.48) contribuyen a limitar la acumulación de contaminantes, manteniendo la calidad del aire en niveles aceptables dentro de la ciudad.",
+          "eu": "Bihar PM2.5 kontzentrazioa 12.0 µg/m³-koa izatea aurreikusten da OUT eremuan, ohiko 14.2 µg/m³-ko batez bestekoaren aldean. Joera hau egoera meteorologikoak eta bertako isurketek baldintzatzen dute, bereziki fc_relative_humidity_2m_d1 (+0.26), Ráfagas de viento (+0.23), boundary_layer_height (+0.18) bezalako faktoreek kontzentrazioa handituz.\n\nBeste alde batetik, Gasteizko haraneko aireztapenak eta PM2.5_out_lag_1d (-0.72), PM2.5_out (-0.65), PM2.5_zbe (-0.48) bezalako baldintzek kutsatzaileen metaketa mugatzen laguntzen dute, airearen kalitatea maila egokietan mantenduz."
         },
         "explanation_method": "weighted_additive_components"
       }
     },
     "NO2_zbe_d2": {
-      "prediction": 8.32,
-      "lower": 4.79,
-      "upper": 11.86,
+      "prediction": 7.83,
+      "lower": 4.3,
+      "upper": 11.37,
       "rmse_cv": 1.6997,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -413,12 +413,12 @@
         "base_value": 6.02,
         "positive_top": [
           {
-            "feature": "traffic_volume",
-            "value": 0.69
-          },
-          {
             "feature": "fc_HDD_d2",
             "value": 0.44
+          },
+          {
+            "feature": "traffic_volume",
+            "value": 0.26
           },
           {
             "feature": "traffic_sensors",
@@ -429,8 +429,8 @@
             "value": 0.15
           },
           {
-            "feature": "fc_temperature_2m_d2",
-            "value": 0.15
+            "feature": "air_stations_valid_out",
+            "value": 0.14
           }
         ],
         "negative_top": [
@@ -440,32 +440,32 @@
           },
           {
             "feature": "fc_relative_humidity_2m_d2",
-            "value": -0.17
+            "value": -0.18
           },
           {
             "feature": "ICA_out",
             "value": -0.1
           },
           {
-            "feature": "sunshine_duration",
-            "value": -0.07
+            "feature": "wind_gusts_10m",
+            "value": -0.06
           },
           {
-            "feature": "wind_gusts_10m",
-            "value": -0.07
+            "feature": "wind_u",
+            "value": -0.05
           }
         ],
         "narrative": {
-          "es": "Para pasado mañana se estima una concentración de NO2 de 8.3 µg/m³ en la zona ZBE, frente a la media habitual de 6.0 µg/m³. Esta tendencia viene determinada principalmente por la dinámica meteorológica y el volumen de emisiones locales, donde factores como traffic_volume (+0.69), fc_HDD_d2 (+0.44), traffic_sensors (+0.16) actúan incrementando los niveles atmosféricos.\n\nPor otra parte, la ventilación del valle de Vitoria y condiciones meteorológicas como air_stations_valid_zbe (-0.24), fc_relative_humidity_2m_d2 (-0.17), ICA_out (-0.1) contribuyen a limitar la acumulación de contaminantes, manteniendo la calidad del aire en niveles aceptables dentro de la ciudad.",
-          "eu": "Etzi NO2 kontzentrazioa 8.3 µg/m³-koa izatea aurreikusten da ZBE eremuan, ohiko 6.0 µg/m³-ko batez bestekoaren aldean. Joera hau egoera meteorologikoak eta bertako isurketek baldintzatzen dute, bereziki traffic_volume (+0.69), fc_HDD_d2 (+0.44), traffic_sensors (+0.16) bezalako faktoreek kontzentrazioa handituz.\n\nBeste alde batetik, Gasteizko haraneko aireztapenak eta air_stations_valid_zbe (-0.24), fc_relative_humidity_2m_d2 (-0.17), ICA_out (-0.1) bezalako baldintzek kutsatzaileen metaketa mugatzen laguntzen dute, airearen kalitatea maila egokietan mantenduz."
+          "es": "Para pasado mañana se estima una concentración de NO2 de 7.8 µg/m³ en la zona ZBE, frente a la media habitual de 6.0 µg/m³. Esta tendencia viene determinada principalmente por la dinámica meteorológica y el volumen de emisiones locales, donde factores como fc_HDD_d2 (+0.44), traffic_volume (+0.26), traffic_sensors (+0.16) actúan incrementando los niveles atmosféricos.\n\nPor otra parte, la ventilación del valle de Vitoria y condiciones meteorológicas como air_stations_valid_zbe (-0.24), fc_relative_humidity_2m_d2 (-0.18), ICA_out (-0.1) contribuyen a limitar la acumulación de contaminantes, manteniendo la calidad del aire en niveles aceptables dentro de la ciudad.",
+          "eu": "Etzi NO2 kontzentrazioa 7.8 µg/m³-koa izatea aurreikusten da ZBE eremuan, ohiko 6.0 µg/m³-ko batez bestekoaren aldean. Joera hau egoera meteorologikoak eta bertako isurketek baldintzatzen dute, bereziki fc_HDD_d2 (+0.44), traffic_volume (+0.26), traffic_sensors (+0.16) bezalako faktoreek kontzentrazioa handituz.\n\nBeste alde batetik, Gasteizko haraneko aireztapenak eta air_stations_valid_zbe (-0.24), fc_relative_humidity_2m_d2 (-0.18), ICA_out (-0.1) bezalako baldintzek kutsatzaileen metaketa mugatzen laguntzen dute, airearen kalitatea maila egokietan mantenduz."
         },
         "explanation_method": "weighted_additive_components"
       }
     },
     "NO2_out_d2": {
-      "prediction": 10.07,
-      "lower": 5.14,
-      "upper": 14.99,
+      "prediction": 9.25,
+      "lower": 4.33,
+      "upper": 14.17,
       "rmse_cv": 2.9171,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -478,19 +478,19 @@
         "positive_top": [
           {
             "feature": "fc_HDD_d2",
-            "value": 0.78
-          },
-          {
-            "feature": "traffic_volume",
-            "value": 0.76
+            "value": 0.77
           },
           {
             "feature": "fc_wind_gusts_10m_d2",
-            "value": 0.38
+            "value": 0.39
           },
           {
             "feature": "NO2_out",
             "value": 0.34
+          },
+          {
+            "feature": "traffic_volume",
+            "value": 0.3
           },
           {
             "feature": "fc_wind_speed_10m_d2",
@@ -500,7 +500,7 @@
         "negative_top": [
           {
             "feature": "fc_relative_humidity_2m_d2",
-            "value": -0.74
+            "value": -0.78
           },
           {
             "feature": "ICA_out",
@@ -512,24 +512,24 @@
           },
           {
             "feature": "ventilation_index",
-            "value": -0.18
+            "value": -0.17
           },
           {
             "feature": "wind_speed_10m",
-            "value": -0.12
+            "value": -0.14
           }
         ],
         "narrative": {
-          "es": "Para pasado mañana se estima una concentración de NO2 de 10.1 µg/m³ en la zona OUT, frente a la media habitual de 6.5 µg/m³. Esta tendencia viene determinada principalmente por la dinámica meteorológica y el volumen de emisiones locales, donde factores como fc_HDD_d2 (+0.78), traffic_volume (+0.76), Ráfagas de viento (+0.38) actúan incrementando los niveles atmosféricos.\n\nPor otra parte, la ventilación del valle de Vitoria y condiciones meteorológicas como fc_relative_humidity_2m_d2 (-0.74), ICA_out (-0.19), wind_gusts_10m (-0.18) contribuyen a limitar la acumulación de contaminantes, manteniendo la calidad del aire en niveles aceptables dentro de la ciudad.",
-          "eu": "Etzi NO2 kontzentrazioa 10.1 µg/m³-koa izatea aurreikusten da OUT eremuan, ohiko 6.5 µg/m³-ko batez bestekoaren aldean. Joera hau egoera meteorologikoak eta bertako isurketek baldintzatzen dute, bereziki fc_HDD_d2 (+0.78), traffic_volume (+0.76), Ráfagas de viento (+0.38) bezalako faktoreek kontzentrazioa handituz.\n\nBeste alde batetik, Gasteizko haraneko aireztapenak eta fc_relative_humidity_2m_d2 (-0.74), ICA_out (-0.19), wind_gusts_10m (-0.18) bezalako baldintzek kutsatzaileen metaketa mugatzen laguntzen dute, airearen kalitatea maila egokietan mantenduz."
+          "es": "Para pasado mañana se estima una concentración de NO2 de 9.3 µg/m³ en la zona OUT, frente a la media habitual de 6.5 µg/m³. Esta tendencia viene determinada principalmente por la dinámica meteorológica y el volumen de emisiones locales, donde factores como fc_HDD_d2 (+0.77), Ráfagas de viento (+0.39), NO2_out (+0.34) actúan incrementando los niveles atmosféricos.\n\nPor otra parte, la ventilación del valle de Vitoria y condiciones meteorológicas como fc_relative_humidity_2m_d2 (-0.78), ICA_out (-0.19), wind_gusts_10m (-0.18) contribuyen a limitar la acumulación de contaminantes, manteniendo la calidad del aire en niveles aceptables dentro de la ciudad.",
+          "eu": "Etzi NO2 kontzentrazioa 9.3 µg/m³-koa izatea aurreikusten da OUT eremuan, ohiko 6.5 µg/m³-ko batez bestekoaren aldean. Joera hau egoera meteorologikoak eta bertako isurketek baldintzatzen dute, bereziki fc_HDD_d2 (+0.77), Ráfagas de viento (+0.39), NO2_out (+0.34) bezalako faktoreek kontzentrazioa handituz.\n\nBeste alde batetik, Gasteizko haraneko aireztapenak eta fc_relative_humidity_2m_d2 (-0.78), ICA_out (-0.19), wind_gusts_10m (-0.18) bezalako baldintzek kutsatzaileen metaketa mugatzen laguntzen dute, airearen kalitatea maila egokietan mantenduz."
         },
         "explanation_method": "weighted_additive_components"
       }
     },
     "PM10_zbe_d2": {
-      "prediction": 12.21,
+      "prediction": 13.16,
       "lower": 0,
-      "upper": 25.54,
+      "upper": 26.49,
       "rmse_cv": 6.0521,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -554,25 +554,21 @@
           },
           {
             "feature": "fc_wind_speed_10m_d2",
-            "value": 0.25
+            "value": 0.26
           },
           {
-            "feature": "HDD_acum_14d",
+            "feature": "wind_speed_10m",
             "value": 0.25
           }
         ],
         "negative_top": [
           {
             "feature": "PM10_zbe",
-            "value": -1.71
+            "value": -1.7
           },
           {
             "feature": "PM10_out",
             "value": -1.47
-          },
-          {
-            "feature": "relative_humidity_2m",
-            "value": -0.68
           },
           {
             "feature": "traffic_sensors",
@@ -581,19 +577,23 @@
           {
             "feature": "PM2.5_zbe",
             "value": -0.52
+          },
+          {
+            "feature": "relative_humidity_2m",
+            "value": -0.5
           }
         ],
         "narrative": {
-          "es": "Para pasado mañana se estima una concentración de PM10 de 12.2 µg/m³ en la zona ZBE, frente a la media habitual de 17.3 µg/m³. Esta tendencia viene determinada principalmente por la dinámica meteorológica y el volumen de emisiones locales, donde factores como Ráfagas de viento (+0.35), exp_traffic_occupancy_d2 (+0.28), HDD_lag_1d (+0.26) actúan incrementando los niveles atmosféricos.\n\nPor otra parte, la ventilación del valle de Vitoria y condiciones meteorológicas como PM10_zbe (-1.71), PM10_out (-1.47), relative_humidity_2m (-0.68) contribuyen a limitar la acumulación de contaminantes, manteniendo la calidad del aire en niveles aceptables dentro de la ciudad.",
-          "eu": "Etzi PM10 kontzentrazioa 12.2 µg/m³-koa izatea aurreikusten da ZBE eremuan, ohiko 17.3 µg/m³-ko batez bestekoaren aldean. Joera hau egoera meteorologikoak eta bertako isurketek baldintzatzen dute, bereziki Ráfagas de viento (+0.35), exp_traffic_occupancy_d2 (+0.28), HDD_lag_1d (+0.26) bezalako faktoreek kontzentrazioa handituz.\n\nBeste alde batetik, Gasteizko haraneko aireztapenak eta PM10_zbe (-1.71), PM10_out (-1.47), relative_humidity_2m (-0.68) bezalako baldintzek kutsatzaileen metaketa mugatzen laguntzen dute, airearen kalitatea maila egokietan mantenduz."
+          "es": "Para pasado mañana se estima una concentración de PM10 de 13.2 µg/m³ en la zona ZBE, frente a la media habitual de 17.3 µg/m³. Esta tendencia viene determinada principalmente por la dinámica meteorológica y el volumen de emisiones locales, donde factores como Ráfagas de viento (+0.35), exp_traffic_occupancy_d2 (+0.28), HDD_lag_1d (+0.26) actúan incrementando los niveles atmosféricos.\n\nPor otra parte, la ventilación del valle de Vitoria y condiciones meteorológicas como PM10_zbe (-1.7), PM10_out (-1.47), traffic_sensors (-0.58) contribuyen a limitar la acumulación de contaminantes, manteniendo la calidad del aire en niveles aceptables dentro de la ciudad.",
+          "eu": "Etzi PM10 kontzentrazioa 13.2 µg/m³-koa izatea aurreikusten da ZBE eremuan, ohiko 17.3 µg/m³-ko batez bestekoaren aldean. Joera hau egoera meteorologikoak eta bertako isurketek baldintzatzen dute, bereziki Ráfagas de viento (+0.35), exp_traffic_occupancy_d2 (+0.28), HDD_lag_1d (+0.26) bezalako faktoreek kontzentrazioa handituz.\n\nBeste alde batetik, Gasteizko haraneko aireztapenak eta PM10_zbe (-1.7), PM10_out (-1.47), traffic_sensors (-0.58) bezalako baldintzek kutsatzaileen metaketa mugatzen laguntzen dute, airearen kalitatea maila egokietan mantenduz."
         },
         "explanation_method": "weighted_additive_components"
       }
     },
     "PM10_out_d2": {
-      "prediction": 11.61,
-      "lower": 2.18,
-      "upper": 21.03,
+      "prediction": 12.1,
+      "lower": 2.67,
+      "upper": 21.53,
       "rmse_cv": 5.1192,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -610,54 +610,54 @@
           },
           {
             "feature": "fc_relative_humidity_2m_d2",
-            "value": 0.38
-          },
-          {
-            "feature": "boundary_layer_height",
-            "value": 0.26
-          },
-          {
-            "feature": "wind_gusts_10m",
-            "value": 0.23
+            "value": 0.4
           },
           {
             "feature": "fc_wind_speed_10m_d2",
             "value": 0.23
+          },
+          {
+            "feature": "wind_speed_10m",
+            "value": 0.23
+          },
+          {
+            "feature": "wind_gusts_10m",
+            "value": 0.22
           }
         ],
         "negative_top": [
           {
             "feature": "PM10_out",
-            "value": -2.01
+            "value": -2.06
           },
           {
             "feature": "PM2.5_out",
-            "value": -1.35
-          },
-          {
-            "feature": "relative_humidity_2m",
-            "value": -0.59
+            "value": -1.36
           },
           {
             "feature": "PM10_zbe",
-            "value": -0.55
+            "value": -0.53
           },
           {
             "feature": "traffic_sensors",
             "value": -0.47
+          },
+          {
+            "feature": "relative_humidity_2m",
+            "value": -0.46
           }
         ],
         "narrative": {
-          "es": "Para pasado mañana se estima una concentración de PM10 de 11.6 µg/m³ en la zona OUT, frente a la media habitual de 16.9 µg/m³. Esta tendencia viene determinada principalmente por la dinámica meteorológica y el volumen de emisiones locales, donde factores como Ráfagas de viento (+0.42), fc_relative_humidity_2m_d2 (+0.38), boundary_layer_height (+0.26) actúan incrementando los niveles atmosféricos.\n\nPor otra parte, la ventilación del valle de Vitoria y condiciones meteorológicas como PM10_out (-2.01), PM2.5_out (-1.35), relative_humidity_2m (-0.59) contribuyen a limitar la acumulación de contaminantes, manteniendo la calidad del aire en niveles aceptables dentro de la ciudad.",
-          "eu": "Etzi PM10 kontzentrazioa 11.6 µg/m³-koa izatea aurreikusten da OUT eremuan, ohiko 16.9 µg/m³-ko batez bestekoaren aldean. Joera hau egoera meteorologikoak eta bertako isurketek baldintzatzen dute, bereziki Ráfagas de viento (+0.42), fc_relative_humidity_2m_d2 (+0.38), boundary_layer_height (+0.26) bezalako faktoreek kontzentrazioa handituz.\n\nBeste alde batetik, Gasteizko haraneko aireztapenak eta PM10_out (-2.01), PM2.5_out (-1.35), relative_humidity_2m (-0.59) bezalako baldintzek kutsatzaileen metaketa mugatzen laguntzen dute, airearen kalitatea maila egokietan mantenduz."
+          "es": "Para pasado mañana se estima una concentración de PM10 de 12.1 µg/m³ en la zona OUT, frente a la media habitual de 16.9 µg/m³. Esta tendencia viene determinada principalmente por la dinámica meteorológica y el volumen de emisiones locales, donde factores como Ráfagas de viento (+0.42), fc_relative_humidity_2m_d2 (+0.4), Velocidad del viento (+0.23) actúan incrementando los niveles atmosféricos.\n\nPor otra parte, la ventilación del valle de Vitoria y condiciones meteorológicas como PM10_out (-2.06), PM2.5_out (-1.36), PM10_zbe (-0.53) contribuyen a limitar la acumulación de contaminantes, manteniendo la calidad del aire en niveles aceptables dentro de la ciudad.",
+          "eu": "Etzi PM10 kontzentrazioa 12.1 µg/m³-koa izatea aurreikusten da OUT eremuan, ohiko 16.9 µg/m³-ko batez bestekoaren aldean. Joera hau egoera meteorologikoak eta bertako isurketek baldintzatzen dute, bereziki Ráfagas de viento (+0.42), fc_relative_humidity_2m_d2 (+0.4), Velocidad del viento (+0.23) bezalako faktoreek kontzentrazioa handituz.\n\nBeste alde batetik, Gasteizko haraneko aireztapenak eta PM10_out (-2.06), PM2.5_out (-1.36), PM10_zbe (-0.53) bezalako baldintzek kutsatzaileen metaketa mugatzen laguntzen dute, airearen kalitatea maila egokietan mantenduz."
         },
         "explanation_method": "weighted_additive_components"
       }
     },
     "PM2.5_zbe_d2": {
-      "prediction": 9.91,
-      "lower": 3.3,
-      "upper": 16.53,
+      "prediction": 10.47,
+      "lower": 3.86,
+      "upper": 17.09,
       "rmse_cv": 3.4962,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -670,23 +670,23 @@
         "positive_top": [
           {
             "feature": "fc_relative_humidity_2m_d2",
-            "value": 0.51
+            "value": 0.54
           },
           {
             "feature": "fc_wind_gusts_10m_d2",
             "value": 0.33
           },
           {
-            "feature": "ICA_zbe",
-            "value": 0.23
+            "feature": "wind_speed_10m",
+            "value": 0.24
           },
           {
             "feature": "fc_wind_speed_10m_d2",
-            "value": 0.22
+            "value": 0.24
           },
           {
-            "feature": "wind_speed_10m",
-            "value": 0.22
+            "feature": "ICA_zbe",
+            "value": 0.23
           }
         ],
         "negative_top": [
@@ -696,11 +696,11 @@
           },
           {
             "feature": "PM2.5_out",
-            "value": -1.0
+            "value": -1.01
           },
           {
             "feature": "traffic_sensors",
-            "value": -0.47
+            "value": -0.48
           },
           {
             "feature": "PM10_out",
@@ -708,20 +708,20 @@
           },
           {
             "feature": "relative_humidity_2m",
-            "value": -0.42
+            "value": -0.31
           }
         ],
         "narrative": {
-          "es": "Para pasado mañana se estima una concentración de PM2.5 de 9.9 µg/m³ en la zona ZBE, frente a la media habitual de 13.4 µg/m³. Esta tendencia viene determinada principalmente por la dinámica meteorológica y el volumen de emisiones locales, donde factores como fc_relative_humidity_2m_d2 (+0.51), Ráfagas de viento (+0.33), ICA_zbe (+0.23) actúan incrementando los niveles atmosféricos.\n\nPor otra parte, la ventilación del valle de Vitoria y condiciones meteorológicas como PM2.5_zbe (-1.41), PM2.5_out (-1.0), traffic_sensors (-0.47) contribuyen a limitar la acumulación de contaminantes, manteniendo la calidad del aire en niveles aceptables dentro de la ciudad.",
-          "eu": "Etzi PM2.5 kontzentrazioa 9.9 µg/m³-koa izatea aurreikusten da ZBE eremuan, ohiko 13.4 µg/m³-ko batez bestekoaren aldean. Joera hau egoera meteorologikoak eta bertako isurketek baldintzatzen dute, bereziki fc_relative_humidity_2m_d2 (+0.51), Ráfagas de viento (+0.33), ICA_zbe (+0.23) bezalako faktoreek kontzentrazioa handituz.\n\nBeste alde batetik, Gasteizko haraneko aireztapenak eta PM2.5_zbe (-1.41), PM2.5_out (-1.0), traffic_sensors (-0.47) bezalako baldintzek kutsatzaileen metaketa mugatzen laguntzen dute, airearen kalitatea maila egokietan mantenduz."
+          "es": "Para pasado mañana se estima una concentración de PM2.5 de 10.5 µg/m³ en la zona ZBE, frente a la media habitual de 13.4 µg/m³. Esta tendencia viene determinada principalmente por la dinámica meteorológica y el volumen de emisiones locales, donde factores como fc_relative_humidity_2m_d2 (+0.54), Ráfagas de viento (+0.33), wind_speed_10m (+0.24) actúan incrementando los niveles atmosféricos.\n\nPor otra parte, la ventilación del valle de Vitoria y condiciones meteorológicas como PM2.5_zbe (-1.41), PM2.5_out (-1.01), traffic_sensors (-0.48) contribuyen a limitar la acumulación de contaminantes, manteniendo la calidad del aire en niveles aceptables dentro de la ciudad.",
+          "eu": "Etzi PM2.5 kontzentrazioa 10.5 µg/m³-koa izatea aurreikusten da ZBE eremuan, ohiko 13.4 µg/m³-ko batez bestekoaren aldean. Joera hau egoera meteorologikoak eta bertako isurketek baldintzatzen dute, bereziki fc_relative_humidity_2m_d2 (+0.54), Ráfagas de viento (+0.33), wind_speed_10m (+0.24) bezalako faktoreek kontzentrazioa handituz.\n\nBeste alde batetik, Gasteizko haraneko aireztapenak eta PM2.5_zbe (-1.41), PM2.5_out (-1.01), traffic_sensors (-0.48) bezalako baldintzek kutsatzaileen metaketa mugatzen laguntzen dute, airearen kalitatea maila egokietan mantenduz."
         },
         "explanation_method": "weighted_additive_components"
       }
     },
     "PM2.5_out_d2": {
-      "prediction": 10.17,
-      "lower": 2.47,
-      "upper": 17.86,
+      "prediction": 10.98,
+      "lower": 3.28,
+      "upper": 18.67,
       "rmse_cv": 3.734,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -734,7 +734,7 @@
         "positive_top": [
           {
             "feature": "fc_relative_humidity_2m_d2",
-            "value": 0.56
+            "value": 0.6
           },
           {
             "feature": "fc_wind_gusts_10m_d2",
@@ -746,7 +746,7 @@
           },
           {
             "feature": "wind_speed_10m",
-            "value": 0.19
+            "value": 0.2
           },
           {
             "feature": "wind_gusts_10m",
@@ -756,37 +756,37 @@
         "negative_top": [
           {
             "feature": "PM2.5_out",
-            "value": -2.01
+            "value": -2.07
           },
           {
             "feature": "PM2.5_zbe",
-            "value": -1.1
-          },
-          {
-            "feature": "relative_humidity_2m",
-            "value": -0.5
+            "value": -1.11
           },
           {
             "feature": "PM10_out",
-            "value": -0.48
+            "value": -0.46
           },
           {
             "feature": "traffic_sensors",
             "value": -0.45
+          },
+          {
+            "feature": "relative_humidity_2m",
+            "value": -0.37
           }
         ],
         "narrative": {
-          "es": "Para pasado mañana se estima una concentración de PM2.5 de 10.2 µg/m³ en la zona OUT, frente a la media habitual de 14.3 µg/m³. Esta tendencia viene determinada principalmente por la dinámica meteorológica y el volumen de emisiones locales, donde factores como fc_relative_humidity_2m_d2 (+0.56), Ráfagas de viento (+0.53), Velocidad del viento (+0.33) actúan incrementando los niveles atmosféricos.\n\nPor otra parte, la ventilación del valle de Vitoria y condiciones meteorológicas como PM2.5_out (-2.01), PM2.5_zbe (-1.1), relative_humidity_2m (-0.5) contribuyen a limitar la acumulación de contaminantes, manteniendo la calidad del aire en niveles aceptables dentro de la ciudad.",
-          "eu": "Etzi PM2.5 kontzentrazioa 10.2 µg/m³-koa izatea aurreikusten da OUT eremuan, ohiko 14.3 µg/m³-ko batez bestekoaren aldean. Joera hau egoera meteorologikoak eta bertako isurketek baldintzatzen dute, bereziki fc_relative_humidity_2m_d2 (+0.56), Ráfagas de viento (+0.53), Velocidad del viento (+0.33) bezalako faktoreek kontzentrazioa handituz.\n\nBeste alde batetik, Gasteizko haraneko aireztapenak eta PM2.5_out (-2.01), PM2.5_zbe (-1.1), relative_humidity_2m (-0.5) bezalako baldintzek kutsatzaileen metaketa mugatzen laguntzen dute, airearen kalitatea maila egokietan mantenduz."
+          "es": "Para pasado mañana se estima una concentración de PM2.5 de 11.0 µg/m³ en la zona OUT, frente a la media habitual de 14.3 µg/m³. Esta tendencia viene determinada principalmente por la dinámica meteorológica y el volumen de emisiones locales, donde factores como fc_relative_humidity_2m_d2 (+0.6), Ráfagas de viento (+0.53), Velocidad del viento (+0.33) actúan incrementando los niveles atmosféricos.\n\nPor otra parte, la ventilación del valle de Vitoria y condiciones meteorológicas como PM2.5_out (-2.07), PM2.5_zbe (-1.11), PM10_out (-0.46) contribuyen a limitar la acumulación de contaminantes, manteniendo la calidad del aire en niveles aceptables dentro de la ciudad.",
+          "eu": "Etzi PM2.5 kontzentrazioa 11.0 µg/m³-koa izatea aurreikusten da OUT eremuan, ohiko 14.3 µg/m³-ko batez bestekoaren aldean. Joera hau egoera meteorologikoak eta bertako isurketek baldintzatzen dute, bereziki fc_relative_humidity_2m_d2 (+0.6), Ráfagas de viento (+0.53), Velocidad del viento (+0.33) bezalako faktoreek kontzentrazioa handituz.\n\nBeste alde batetik, Gasteizko haraneko aireztapenak eta PM2.5_out (-2.07), PM2.5_zbe (-1.11), PM10_out (-0.46) bezalako baldintzek kutsatzaileen metaketa mugatzen laguntzen dute, airearen kalitatea maila egokietan mantenduz."
         },
         "explanation_method": "weighted_additive_components"
       }
     },
     "ICA_zbe_d1": {
-      "prediction_v1": 18.0,
-      "prediction": 18.0,
-      "lower": 9.8,
-      "upper": 26.22,
+      "prediction_v1": 18.93,
+      "prediction": 18.93,
+      "lower": 10.72,
+      "upper": 27.13,
       "rmse_cv": 4.995,
       "correction": 0.0,
       "method": "deterministic_caqi",
@@ -794,20 +794,20 @@
       "quality_gate": "passed",
       "interval_method": "derived_from_pollutant_intervals",
       "foresight": {
-        "base_value": 18.0,
+        "base_value": 18.93,
         "positive_top": [],
         "negative_top": [],
         "narrative": {
-          "es": "ICA calculado con subíndices CAQI: NO2=3, PM10=14, PM2.5=18. Concentraciones: NO2=5.9, PM10=14.1, PM2.5=10.8 µg/m³.",
-          "eu": "ICA CAQI azpi-indizeekin: NO2=3, PM10=14, PM2.5=18."
+          "es": "ICA calculado con subíndices CAQI: NO2=3, PM10=14, PM2.5=19. Concentraciones: NO2=6.1, PM10=14.4, PM2.5=11.4 µg/m³.",
+          "eu": "ICA CAQI azpi-indizeekin: NO2=3, PM10=14, PM2.5=19."
         }
       }
     },
     "ICA_out_d1": {
-      "prediction_v1": 18.82,
-      "prediction": 18.82,
-      "lower": 10.03,
-      "upper": 27.6,
+      "prediction_v1": 19.93,
+      "prediction": 19.93,
+      "lower": 11.15,
+      "upper": 28.72,
       "rmse_cv": 5.339,
       "correction": 0.0,
       "method": "deterministic_caqi",
@@ -815,20 +815,20 @@
       "quality_gate": "passed",
       "interval_method": "derived_from_pollutant_intervals",
       "foresight": {
-        "base_value": 18.82,
+        "base_value": 19.93,
         "positive_top": [],
         "negative_top": [],
         "narrative": {
-          "es": "ICA calculado con subíndices CAQI: NO2=3, PM10=14, PM2.5=19. Concentraciones: NO2=7.0, PM10=13.7, PM2.5=11.3 µg/m³.",
-          "eu": "ICA CAQI azpi-indizeekin: NO2=3, PM10=14, PM2.5=19."
+          "es": "ICA calculado con subíndices CAQI: NO2=4, PM10=14, PM2.5=20. Concentraciones: NO2=7.1, PM10=14.4, PM2.5=12.0 µg/m³.",
+          "eu": "ICA CAQI azpi-indizeekin: NO2=4, PM10=14, PM2.5=20."
         }
       }
     },
     "ICA_zbe_d2": {
-      "prediction_v1": 16.52,
-      "prediction": 16.52,
-      "lower": 5.5,
-      "upper": 27.55,
+      "prediction_v1": 17.45,
+      "prediction": 17.45,
+      "lower": 6.43,
+      "upper": 28.48,
       "rmse_cv": 6.707,
       "correction": 0.0,
       "method": "deterministic_caqi",
@@ -836,20 +836,20 @@
       "quality_gate": "passed",
       "interval_method": "derived_from_pollutant_intervals",
       "foresight": {
-        "base_value": 16.52,
+        "base_value": 17.45,
         "positive_top": [],
         "negative_top": [],
         "narrative": {
-          "es": "ICA calculado con subíndices CAQI: NO2=4, PM10=12, PM2.5=17. Concentraciones: NO2=8.3, PM10=12.2, PM2.5=9.9 µg/m³.",
-          "eu": "ICA CAQI azpi-indizeekin: NO2=4, PM10=12, PM2.5=17."
+          "es": "ICA calculado con subíndices CAQI: NO2=4, PM10=13, PM2.5=17. Concentraciones: NO2=7.8, PM10=13.2, PM2.5=10.5 µg/m³.",
+          "eu": "ICA CAQI azpi-indizeekin: NO2=4, PM10=13, PM2.5=17."
         }
       }
     },
     "ICA_out_d2": {
-      "prediction_v1": 16.95,
-      "prediction": 16.95,
-      "lower": 4.12,
-      "upper": 29.77,
+      "prediction_v1": 18.3,
+      "prediction": 18.3,
+      "lower": 5.47,
+      "upper": 31.12,
       "rmse_cv": 7.801,
       "correction": 0.0,
       "method": "deterministic_caqi",
@@ -857,12 +857,12 @@
       "quality_gate": "passed",
       "interval_method": "derived_from_pollutant_intervals",
       "foresight": {
-        "base_value": 16.95,
+        "base_value": 18.3,
         "positive_top": [],
         "negative_top": [],
         "narrative": {
-          "es": "ICA calculado con subíndices CAQI: NO2=5, PM10=12, PM2.5=17. Concentraciones: NO2=10.1, PM10=11.6, PM2.5=10.2 µg/m³.",
-          "eu": "ICA CAQI azpi-indizeekin: NO2=5, PM10=12, PM2.5=17."
+          "es": "ICA calculado con subíndices CAQI: NO2=5, PM10=12, PM2.5=18. Concentraciones: NO2=9.2, PM10=12.1, PM2.5=11.0 µg/m³.",
+          "eu": "ICA CAQI azpi-indizeekin: NO2=5, PM10=12, PM2.5=18."
         }
       }
     }
