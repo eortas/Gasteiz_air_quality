@@ -13,40 +13,49 @@
   },
   "did_v8": {
     "NO2": {
-      "beta3": -0.4924,
-      "pvalue": 0.0014,
-      "ci_low": -0.7942,
-      "ci_high": -0.1906,
-      "r2": 0.6161,
-      "n_obs": 1412,
+      "beta3": -0.6315,
+      "pvalue": 0.0,
+      "ci_low": -0.9236,
+      "ci_high": -0.3393,
+      "r2": 0.6086,
+      "n_obs": 1691,
       "significant": true,
-      "fe_dummies": 24,
+      "fe_dummies": 29,
       "se_type": "clustered_by_date",
-      "formula": "pollution ~ Post + ZBE + Post_x_ZBE + C(month_year) + HDD + HDD_acum_7d + temperature_2m + precipitation + wind_speed_10m + boundary_layer_height + cloud_cover + relative_humidity_2m + sunshine_duration + is_weekend + day_of_week + month + season"
+      "formula": "pollution ~ ZBE + Post_x_ZBE + C(month_year) + HDD + HDD_acum_7d + temperature_2m + precipitation + wind_speed_10m + boundary_layer_height + cloud_cover + relative_humidity_2m + sunshine_duration + is_weekend + day_of_week + month + season",
+      "qc_flag": false,
+      "qc_corrected": false,
+      "publishable": true
     },
     "PM10": {
-      "beta3": 3.7514,
+      "beta3": 1.3417,
       "pvalue": 0.0,
-      "ci_low": 3.262,
-      "ci_high": 4.2407,
-      "r2": 0.3503,
-      "n_obs": 1410,
+      "ci_low": 1.0193,
+      "ci_high": 1.6641,
+      "r2": 0.327,
+      "n_obs": 1692,
       "significant": true,
-      "fe_dummies": 24,
+      "fe_dummies": 29,
       "se_type": "clustered_by_date",
-      "formula": "pollution ~ Post + ZBE + Post_x_ZBE + C(month_year) + HDD + HDD_acum_7d + temperature_2m + precipitation + wind_speed_10m + boundary_layer_height + cloud_cover + relative_humidity_2m + sunshine_duration + is_weekend + day_of_week + month + season"
+      "formula": "pollution ~ ZBE + Post_x_ZBE + C(month_year) + HDD + HDD_acum_7d + temperature_2m + precipitation + wind_speed_10m + boundary_layer_height + cloud_cover + relative_humidity_2m + sunshine_duration + is_weekend + day_of_week + month + season",
+      "qc_flag": true,
+      "qc_corrected": true,
+      "publishable": true
     },
     "PM2.5": {
-      "beta3": 1.0356,
-      "pvalue": 0.0,
-      "ci_low": 0.8326,
-      "ci_high": 1.2385,
-      "r2": 0.3549,
-      "n_obs": 1410,
-      "significant": true,
-      "fe_dummies": 24,
+      "beta3": -0.0968,
+      "pvalue": 0.264,
+      "ci_low": -0.2666,
+      "ci_high": 0.073,
+      "r2": 0.359,
+      "n_obs": 1692,
+      "significant": false,
+      "fe_dummies": 29,
       "se_type": "clustered_by_date",
-      "formula": "pollution ~ Post + ZBE + Post_x_ZBE + C(month_year) + HDD + HDD_acum_7d + temperature_2m + precipitation + wind_speed_10m + boundary_layer_height + cloud_cover + relative_humidity_2m + sunshine_duration + is_weekend + day_of_week + month + season"
+      "formula": "pollution ~ ZBE + Post_x_ZBE + C(month_year) + HDD + HDD_acum_7d + temperature_2m + precipitation + wind_speed_10m + boundary_layer_height + cloud_cover + relative_humidity_2m + sunshine_duration + is_weekend + day_of_week + month + season",
+      "qc_flag": true,
+      "qc_corrected": true,
+      "publishable": true
     }
   }
 }

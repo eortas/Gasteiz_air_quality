@@ -1,232 +1,145 @@
 =================================================================
   TRAIN MODEL v8 - Vitoria Air Quality (ZBE Causal - Paper Level)
-  2026-07-31 01:01
+  2026-12-11 16:15
   (7) C(month_year)  (8) SE clusterizados  (9) Counterfactual dual
-  Tuning: no  |  Skip CV: no
+  Tuning: no  |  Skip CV: s?
 =================================================================
 
 =================================================================
   1. Cargando dataset
 =================================================================
-  Filas    : 709
+  Filas    : 850
   Targets  : 6 (solo d1)
   Contrato operativo: corte 22:00 local; se incluyen observaciones parciales de aire.
   Features HDD disponibles : 9 / 9
-  Features totales : 259
+  Features totales : 413
 
 =================================================================
   2. Verificando features del dataset v6
 =================================================================
-  Features calderas/HDD : 11
-    HDD                            mean=3.835  std=4.002
-    dia_muy_frio                   mean=0.087  std=0.283
-    es_invierno_estricto           mean=0.333  std=0.472
-    es_verano                      mean=0.320  std=0.467
+  Features calderas/HDD : 16
+    HDD                            mean=3.468  std=3.911
+    dia_muy_frio                   mean=0.075  std=0.264
+    es_invierno_estricto           mean=0.324  std=0.468
+    es_verano                      mean=0.351  std=0.477
     es_domingo                     mean=0.142  std=0.350
-    domingo_invierno               mean=0.047  std=0.211
-    HDD_acum_7d                    mean=26.991  std=25.992
-    HDD_acum_14d                   mean=54.016  std=49.915
-    HDD_lag_1d                     mean=3.843  std=4.012
-    HDD_lag_7d                     mean=3.866  std=4.037
-    fc_HDD_d1                      mean=3.816  std=3.994
-
-=================================================================
-  3. Entrenamiento LightGBM v8 - d1 × TimeSeriesSplit (5 Folds)
-=================================================================
-    [OK] Modelo final re-entrenado con 705 muestras (100% datos)
-    [OK] Medianas estacionales guardadas (12 meses)
-    [OK] Modelo final re-entrenado con 701 muestras (100% datos)
-    [OK] Medianas estacionales guardadas (12 meses)
-    [OK] Modelo final re-entrenado con 703 muestras (100% datos)
-    [OK] Medianas estacionales guardadas (12 meses)
-    [OK] Modelo final re-entrenado con 703 muestras (100% datos)
-    [OK] Medianas estacionales guardadas (12 meses)
-    [OK] Modelo final re-entrenado con 703 muestras (100% datos)
-    [OK] Medianas estacionales guardadas (12 meses)
-    [OK] Modelo final re-entrenado con 703 muestras (100% datos)
-    [OK] Medianas estacionales guardadas (12 meses)
-
-=================================================================
-  4. Resumen de m?tricas (Media Cross-Validation)
-=================================================================
-  Target                    CV RMSE    CV R2  CV MAPE%  Features
-  ---------------------- ---------- -------- --------- ---------
-
-  -- NO2 --
-  NO2_out_d1                  2.285    0.625      19.2        88
-  NO2_zbe_d1                  2.039    0.475      21.1        88
-
-  -- PM10 --
-  PM10_out_d1                 4.804    0.394      26.2        87
-  PM10_zbe_d1                 5.002    0.474      27.9        86
-
-  -- PM2.5 --
-  PM2.5_out_d1                3.280    0.522      26.5        89
-  PM2.5_zbe_d1                3.082    0.565      24.9        88
-
-  -- Comparativa v7 -> v8 --
-  Target                   v7 RMSE   v8 RMSE        ?   v7 R?   v8 R?
-  ------------------------------------------------------------------
-  NO2_out_d1                 4.710     2.285   -2.425[OK]   0.390   0.625
-  NO2_zbe_d1                 3.993     2.039   -1.954[OK]   0.375   0.475
-  PM10_out_d1                4.354     4.804   +0.450[WARN]    0.394   0.394
-  PM10_zbe_d1                4.314     5.002   +0.688[WARN]    0.365   0.474
-  PM2.5_out_d1               3.233     3.280   +0.047[WARN]    0.445   0.522
-  PM2.5_zbe_d1               2.698     3.082   +0.384[WARN]    0.479   0.565
-
-=================================================================
-  5. HDD en Feature Importance
-=================================================================
-  Top 15 para NO2_zbe_d1:
-  1    NO2_zbe                                           1055.0
-  2    NO2_out                                            784.0
-  3    PM10_out_roll_std_3d                               764.0
-  4    PM10_zbe_lag_3d                                    552.0
-  5    sunshine_duration                                  493.0
-  6    temp_min_dia                                       491.0
-  7    traffic_occupancy_lag_14d                          440.0
-  8    viento_dir_out                                     438.0
-  9    NO2_out_lag_1d                                     411.0
-  10   traffic_load                                       408.0
-  11   fc_wind_v_d1                                       400.0
-  12   traffic_volume_lag_7d                              400.0
-  13   boundary_layer_height                              394.0
-  14   fc_relative_humidity_2m_d1                         384.0
-  15   PM10_zbe_lag_14d                                   381.0
-
-=================================================================
-  6. Prueba del Domingo ajustada por HDD
-=================================================================
-  Domingos invierno PRE  (n=16): 5.96 ?g/m?
-  Domingos invierno POST (n=17): 5.56 ?g/m?
-  ? sin ajuste = -0.40 ?g/m?  (-6.7%)
-  Sensibilidad NO2/HDD = +0.345 ?g/m? por HDD
-  ? ajustado           = -0.67 ?g/m?  (-11.3%)
-  [OK] ZBE reduce NO2 incluso ajustando temperatura
-
-=================================================================
-  7. Feature importance global
-=================================================================
-  cloud_cover                                             518.8
-  PM10_zbe                                                516.3
-  PM10_out_lag_7d                                         459.0
-  fc_weather_code_d1                                      420.0
-  NO2_out                                                 391.0
-  NO2_out_lag_3d                                          359.2
-  ICA_zbe                                                 351.8
-  PM2.5_zbe                                               328.3
-  NO2_out_roll_mean_7d                                    324.2
-  wind_direction_10m                                      319.2
-  weather_code                                            308.2
-  PM10_zbe_lag_30d                                        308.0
-  wind_u                                                  305.0
-  relative_humidity_2m                                    303.7
-  ventilation_index                                       303.0
+    domingo_invierno               mean=0.046  std=0.209
+    HDD_acum_7d                    mean=24.464  std=25.627
+    HDD_acum_14d                   mean=48.504  std=49.141
+    HDD_lag_1d                     mean=3.516  std=3.942
+    HDD_lag_7d                     mean=3.470  std=3.947
+    fc_HDD_d1                      mean=3.037  std=3.632
+    fc_HDD_evening_d1              mean=2.932  std=3.609
+    fc_HDD_d2                      mean=3.478  std=4.033
+    fc_HDD_evening_d2              mean=3.599  std=4.167
+    fc_HDD_delta_d1                mean=-0.438  std=1.640
+    fc_HDD_delta_d2                mean=0.074  std=2.086
 
 =================================================================
   (9) Counterfactual Dual (Bound Inferior / Bound Superior)
 =================================================================
-  D?as pre-ZBE  (train): 381
-  D?as post-ZBE (test) : 328
+  D?as pre-ZBE  (train): 384
+  D?as post-ZBE (test) : 466
 
   ?? NO2_zbe ??????????????????????????????????????????
-  [METEO-PURO]  n_features=37  R?_val=-1.272
-    Observado     : 5.75 ?g/m?
-    Predicho (CF) : 6.50 ?g/m?
-    Gap medio     : -0.75 ?g/m?  (-11.5%)
-  [CON-LAGS]  n_features=155  R?_val=-0.179
-    Observado     : 5.75 ?g/m?
-    Predicho (CF) : 6.29 ?g/m?
-    Gap medio     : -0.53 ?g/m?  (-8.5%)
+  [METEO-PURO]  n_features=46  R2_cv=0.505  skill_clim=+0.360
+    Observado     : 6.15 ug/m3
+    Predicho (CF) : 6.38 ug/m3
+    Gap medio     : -0.23 ug/m3  (-3.5%)
+  [CON-LAGS]  n_features=177  R2_cv=0.585  skill_clim=+0.398
+    Observado     : 6.15 ug/m3
+    Predicho (CF) : 6.26 ug/m3
+    Gap medio     : -0.10 ug/m3  (-1.6%)
 
   ? RANGO EFECTO ZBE en NO2_zbe:
-     Bound conservador (METEO-PURO) : -11.5%
-     Bound optimista   (CON-LAGS)   : -8.5%
+     Bound conservador (METEO-PURO) : -3.5%
+     Bound optimista   (CON-LAGS)   : -1.6%
      [OK] Ambos bounds negativos -> reducci?n robusta
-        Efecto estimado: entre 8.5% y 11.5% de reducci?n
+        Efecto estimado: entre 1.6% y 3.5% de reducci?n
 
   ?? NO2_out ??????????????????????????????????????????
-  [METEO-PURO]  n_features=37  R?_val=0.080
-    Observado     : 7.22 ?g/m?
-    Predicho (CF) : 7.24 ?g/m?
-    Gap medio     : -0.02 ?g/m?  (-0.3%)
-  [CON-LAGS]  n_features=155  R?_val=0.054
-    Observado     : 7.22 ?g/m?
-    Predicho (CF) : 7.04 ?g/m?
-    Gap medio     : +0.18 ?g/m?  (+2.5%)
+  [METEO-PURO]  n_features=46  R2_cv=0.719  skill_clim=+0.500
+    Observado     : 7.82 ug/m3
+    Predicho (CF) : 7.22 ug/m3
+    Gap medio     : +0.59 ug/m3  (+8.2%)
+  [CON-LAGS]  n_features=177  R2_cv=0.606  skill_clim=+0.397
+    Observado     : 7.82 ug/m3
+    Predicho (CF) : 7.22 ug/m3
+    Gap medio     : +0.59 ug/m3  (+8.2%)
 
   ? RANGO EFECTO ZBE en NO2_out:
-     Bound conservador (METEO-PURO) : -0.3%
-     Bound optimista   (CON-LAGS)   : +2.5%
-     [WARN]  Bounds en direcciones opuestas -> efecto incierto
-        Necesitas datos de verano 2026 para confirmar
-
-  ?? PM10_zbe ??????????????????????????????????????????
-  [METEO-PURO]  n_features=37  R?_val=-0.048
-    Observado     : 14.48 ?g/m?
-    Predicho (CF) : 11.99 ?g/m?
-    Gap medio     : +2.49 ?g/m?  (+20.8%)
-  [CON-LAGS]  n_features=155  R?_val=-0.024
-    Observado     : 14.48 ?g/m?
-    Predicho (CF) : 12.38 ?g/m?
-    Gap medio     : +2.11 ?g/m?  (+17.0%)
-
-  ? RANGO EFECTO ZBE en PM10_zbe:
-     Bound conservador (METEO-PURO) : +20.8%
-     Bound optimista   (CON-LAGS)   : +17.0%
-     [WARN]  Ambos bounds positivos -> aumento neto en PM10_zbe
+     Bound conservador (METEO-PURO) : +8.2%
+     Bound optimista   (CON-LAGS)   : +8.2%
+     [WARN]  Ambos bounds positivos -> aumento neto en NO2_out
         Fuente no-tr?fico domina (hip?tesis calderas)
 
-  ?? PM10_out ??????????????????????????????????????????
-  [METEO-PURO]  n_features=37  R?_val=-0.174
-    Observado     : 10.08 ?g/m?
-    Predicho (CF) : 11.09 ?g/m?
-    Gap medio     : -1.02 ?g/m?  (-9.2%)
-  [CON-LAGS]  n_features=155  R?_val=-0.083
-    Observado     : 10.08 ?g/m?
-    Predicho (CF) : 11.61 ?g/m?
-    Gap medio     : -1.53 ?g/m?  (-13.2%)
+  ?? PM10_zbe ??????????????????????????????????????????
+  [METEO-PURO]  n_features=46  R2_cv=0.204  skill_clim=+0.169
+    Observado     : 11.94 ug/m3
+    Predicho (CF) : 11.89 ug/m3
+    Gap medio     : +0.06 ug/m3  (+0.5%)
+  [CON-LAGS]  n_features=177  R2_cv=0.270  skill_clim=+0.201
+    Observado     : 11.94 ug/m3
+    Predicho (CF) : 12.33 ug/m3
+    Gap medio     : -0.39 ug/m3  (-3.2%)
 
-  ? RANGO EFECTO ZBE en PM10_out:
-     Bound conservador (METEO-PURO) : -9.2%
-     Bound optimista   (CON-LAGS)   : -13.2%
-     [OK] Ambos bounds negativos -> reducci?n robusta
-        Efecto estimado: entre 9.2% y 13.2% de reducci?n
-
-  ?? PM2.5_zbe ??????????????????????????????????????????
-  [METEO-PURO]  n_features=37  R?_val=0.046
-    Observado     : 7.60 ?g/m?
-    Predicho (CF) : 7.42 ?g/m?
-    Gap medio     : +0.18 ?g/m?  (+2.4%)
-  [CON-LAGS]  n_features=155  R?_val=0.151
-    Observado     : 7.60 ?g/m?
-    Predicho (CF) : 8.40 ?g/m?
-    Gap medio     : -0.79 ?g/m?  (-9.5%)
-
-  ? RANGO EFECTO ZBE en PM2.5_zbe:
-     Bound conservador (METEO-PURO) : +2.4%
-     Bound optimista   (CON-LAGS)   : -9.5%
+  ? RANGO EFECTO ZBE en PM10_zbe:
+     Bound conservador (METEO-PURO) : +0.5%
+     Bound optimista   (CON-LAGS)   : -3.2%
      [WARN]  Bounds en direcciones opuestas -> efecto incierto
         Necesitas datos de verano 2026 para confirmar
 
+  ?? PM10_out ??????????????????????????????????????????
+  [METEO-PURO]  n_features=46  R2_cv=0.185  skill_clim=+0.172
+    Observado     : 9.96 ug/m3
+    Predicho (CF) : 10.85 ug/m3
+    Gap medio     : -0.89 ug/m3  (-8.2%)
+  [CON-LAGS]  n_features=177  R2_cv=0.258  skill_clim=+0.204
+    Observado     : 9.96 ug/m3
+    Predicho (CF) : 11.11 ug/m3
+    Gap medio     : -1.16 ug/m3  (-10.4%)
+
+  ? RANGO EFECTO ZBE en PM10_out:
+     Bound conservador (METEO-PURO) : -8.2%
+     Bound optimista   (CON-LAGS)   : -10.4%
+     [OK] Ambos bounds negativos -> reducci?n robusta
+        Efecto estimado: entre 8.2% y 10.4% de reducci?n
+
+  ?? PM2.5_zbe ??????????????????????????????????????????
+  [METEO-PURO]  n_features=46  R2_cv=0.228  skill_clim=+0.189
+    Observado     : 6.47 ug/m3
+    Predicho (CF) : 7.68 ug/m3
+    Gap medio     : -1.21 ug/m3  (-15.7%)
+  [CON-LAGS]  n_features=177  R2_cv=0.289  skill_clim=+0.217
+    Observado     : 6.47 ug/m3
+    Predicho (CF) : 7.83 ug/m3
+    Gap medio     : -1.36 ug/m3  (-17.4%)
+
+  ? RANGO EFECTO ZBE en PM2.5_zbe:
+     Bound conservador (METEO-PURO) : -15.7%
+     Bound optimista   (CON-LAGS)   : -17.4%
+     [OK] Ambos bounds negativos -> reducci?n robusta
+        Efecto estimado: entre 15.7% y 17.4% de reducci?n
+
   ?? PM2.5_out ??????????????????????????????????????????
-  [METEO-PURO]  n_features=37  R?_val=-0.162
-    Observado     : 6.56 ?g/m?
-    Predicho (CF) : 7.48 ?g/m?
-    Gap medio     : -0.92 ?g/m?  (-12.3%)
-  [CON-LAGS]  n_features=155  R?_val=0.171
-    Observado     : 6.56 ?g/m?
-    Predicho (CF) : 8.02 ?g/m?
-    Gap medio     : -1.46 ?g/m?  (-18.2%)
+  [METEO-PURO]  n_features=46  R2_cv=0.199  skill_clim=+0.185
+    Observado     : 6.56 ug/m3
+    Predicho (CF) : 7.31 ug/m3
+    Gap medio     : -0.75 ug/m3  (-10.2%)
+  [CON-LAGS]  n_features=177  R2_cv=0.278  skill_clim=+0.207
+    Observado     : 6.56 ug/m3
+    Predicho (CF) : 7.55 ug/m3
+    Gap medio     : -0.99 ug/m3  (-13.1%)
 
   ? RANGO EFECTO ZBE en PM2.5_out:
-     Bound conservador (METEO-PURO) : -12.3%
-     Bound optimista   (CON-LAGS)   : -18.2%
+     Bound conservador (METEO-PURO) : -10.2%
+     Bound optimista   (CON-LAGS)   : -13.1%
      [OK] Ambos bounds negativos -> reducci?n robusta
-        Efecto estimado: entre 12.3% y 18.2% de reducci?n
+        Efecto estimado: entre 10.2% y 13.1% de reducci?n
 
   [OK] counterfactual_gap_v8.csv guardado
      Filtra version='METEO-PURO' o 'CON-LAGS' para comparar bounds
+  [OK] causal_validation_v8.json guardado
 
 =================================================================
   (7)(8) Difference-in-Differences v8 - Efectos Fijos + Clustering
@@ -235,66 +148,66 @@
   (7) Efectos fijos: C(month_year)  - 22 dummies mes?a?o
   (8) SE clusterizados por fecha
 
-  Panel: 4,232 obs ? 709 fechas
-  Dummies mes?a?o ((7)): 24
-  Clusters fecha  ((8)): 709
+  Panel: 5,075 obs ? 850 fechas
+  Dummies mes?a?o ((7)): 29
+  Clusters fecha  ((8)): 850
 
   ?? DiD v8: NO2 ??????????????????????????????????????????
-  ?1 (Post)           : +0.759
-  ?2 (ZBE)            : -0.907
-  ?3 (Post ? ZBE)     : -0.492  ? EFECTO CAUSAL ZBE
-  p-valor ?3          : 0.0014  [OK] p<0.05
-  IC 95% ?3           : [-0.794, -0.191]
-  R?                  : 0.616
-  Efectos fijos (7)     : 24 dummies C(month_year)
+  β1 (Post)           : absorbido por C(month_year)
+  β2 (ZBE)            : -0.906
+  ?3 (Post ? ZBE)     : -0.631  ? EFECTO CAUSAL ZBE
+  p-valor ?3          : 0.0000  [OK] p<0.05
+  IC 95% ?3           : [-0.924, -0.339]
+  R?                  : 0.609
+  Efectos fijos (7)     : 29 dummies C(month_year)
   SE (8)                : clusterizados por fecha
-  Efecto relativo     : -8.3% vs pre-ZBE (5.92 ?g/m?)
+  Efecto relativo     : -10.7% vs pre-ZBE (5.91 ?g/m?)
 
-  [OK] ZBE redujo NO2 en 0.49 ?g/m? - CAUSAL
+  [OK] ZBE redujo NO2 en 0.63 ?g/m? - CAUSAL
      (controlando estacionalidad mes?a?o, meteo y clustering)
 
   ?? DiD v8: PM10 ??????????????????????????????????????????
-  ?1 (Post)           : +2.148
-  ?2 (ZBE)            : +0.648
-  ?3 (Post ? ZBE)     : +3.751  ? EFECTO CAUSAL ZBE
+  β1 (Post)           : absorbido por C(month_year)
+  β2 (ZBE)            : +0.648
+  ?3 (Post ? ZBE)     : +1.342  ? EFECTO CAUSAL ZBE
   p-valor ?3          : 0.0000  [OK] p<0.05
-  IC 95% ?3           : [+3.262, +4.241]
-  R?                  : 0.350
-  Efectos fijos (7)     : 24 dummies C(month_year)
+  IC 95% ?3           : [+1.019, +1.664]
+  R?                  : 0.327
+  Efectos fijos (7)     : 29 dummies C(month_year)
   SE (8)                : clusterizados por fecha
-  Efecto relativo     : +30.9% vs pre-ZBE (12.14 ?g/m?)
+  Efecto relativo     : +11.1% vs pre-ZBE (12.12 ?g/m?)
 
-  [WARN]  PM10 AUMENT? 3.75 ?g/m? en ZBE vs control
+  [WARN]  PM10 AUMENT? 1.34 ?g/m? en ZBE vs control
      -> Fuente no-tr?fico (calderas residenciales) domina
      -> O desplazamiento de tr?fico al l?mite de la ZBE
 
   ?? DiD v8: PM2.5 ??????????????????????????????????????????
-  ?1 (Post)           : +1.232
-  ?2 (ZBE)            : -0.000
-  ?3 (Post ? ZBE)     : +1.036  ? EFECTO CAUSAL ZBE
-  p-valor ?3          : 0.0000  [OK] p<0.05
-  IC 95% ?3           : [+0.833, +1.239]
-  R?                  : 0.355
-  Efectos fijos (7)     : 24 dummies C(month_year)
+  β1 (Post)           : absorbido por C(month_year)
+  β2 (ZBE)            : +0.003
+  ?3 (Post ? ZBE)     : -0.097  ? EFECTO CAUSAL ZBE
+  p-valor ?3          : 0.2640  [WARN]  no significativo
+  IC 95% ?3           : [-0.267, +0.073]
+  R?                  : 0.359
+  Efectos fijos (7)     : 29 dummies C(month_year)
   SE (8)                : clusterizados por fecha
-  Efecto relativo     : +13.1% vs pre-ZBE (7.93 ?g/m?)
+  Efecto relativo     : -1.2% vs pre-ZBE (7.92 ?g/m?)
 
-  [WARN]  PM2.5 AUMENT? 1.04 ?g/m? en ZBE vs control
-     -> Fuente no-tr?fico (calderas residenciales) domina
-     -> O desplazamiento de tr?fico al l?mite de la ZBE
+  ?  Efecto no significativo (p=0.264)
+     Con datos de verano 2026 el poder estad?stico mejorar?
 
   [OK] did_results_v8.json guardado
 
 =================================================================
   8. Cambio observado pre/post ZBE
 =================================================================
-  NO2_zbe     : pre=5.92  post=5.74  -3.1% v
-  NO2_out     : pre=6.85  post=7.15  +4.5% ^
-  PM10_zbe    : pre=12.14  post=14.43  +18.8% ^
-  PM10_out    : pre=11.49  post=10.03  -12.7% v
-  PM2.5_zbe   : pre=7.93  post=7.56  -4.7% v
-  PM2.5_out   : pre=7.93  post=6.52  -17.8% v
+  NO2_zbe     : pre=5.91  post=5.99  +1.3% ^
+  NO2_out     : pre=6.85  post=7.54  +10.1% ^
+  PM10_zbe    : pre=12.12  post=11.96  -1.4% v
+  PM10_out    : pre=11.47  post=9.97  -13.1% v
+  PM2.5_zbe   : pre=7.92  post=6.47  -18.3% v
+  PM2.5_out   : pre=7.92  post=6.57  -17.1% v
 
 =================================================================
   9. Guardando m?tricas y reporte
 =================================================================
+  [OK] Métricas CV existentes conservadas (--skip-cv)

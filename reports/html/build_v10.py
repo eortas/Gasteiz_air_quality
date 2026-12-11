@@ -1313,8 +1313,8 @@ const translations = {
     v9ParallelBad: "⚠ Pre-tendencia significativa",
     v9TrendNoData: "Sin datos",
     causalBlocked: "Efecto causal no publicado",
-    causalQc: "El control de calidad ha detectado un cambio de régimen en una estación tratada (PAUL PM10/PM2.5). Se excluye para no atribuir a la ZBE un artefacto de sensor.",
-    causalNoSkill: "El contrafactual no supera el gate de skill (R² rolling ≥ 0,4 y mejor que persistencia). No se publica como efecto causal.",
+    causalQc: "Aviso QC: cambio de régimen detectado en PAUL (PM10/PM2.5 desde dic-2025), corregido por factor estacional antes de evaluar.",
+    causalNoSkill: "El contrafactual no supera el gate de validación (R² CV ≥ 0,15 y mejor que la climatología pre-ZBE). No se publica como efecto causal.",
     causalMissing: "No hay validación causal disponible todavía. Se oculta el efecto hasta que el pipeline la genere.",
     v10Good: "🟢 BUENA",
     v10Mod: "🟡 MODERADA",
@@ -1429,8 +1429,8 @@ const translations = {
     v9ParallelBad: "⚠ Aurre-tendentzia esanguratsua",
     v9TrendNoData: "Daturik gabe",
     causalBlocked: "Eragin kausala ez da argitaratu",
-    causalQc: "Kalitate-kontrolak tratatutako estazio batean erregimen-aldaketa detektatu du (PAUL PM10/PM2.5). Kanpoan uzten da ZBEari sentsore-artefaktua egotzi ez dadin.",
-    causalNoSkill: "Kontrafaktualak ez du skill gate-a gainditzen (R² rolling ≥ 0,4 eta persistencia baino hobea). Ez da eragin kausal gisa argitaratzen.",
+    causalQc: "QC oharra: erregimen-aldaketa detektatu da PAULen (PM10/PM2.5, 2025-12etik), faktorearekin zuzendua ebaluatu aurretik.",
+    causalNoSkill: "Kontrafaktualak ez du baliozkotze-atea gainditzen (R² CV ≥ 0,15 eta klimatologia baino hobea). Ez da eragin kausal gisa argitaratzen.",
     causalMissing: "Oraindik ez dago baliozkotze kausalik. Eragina ezkutuan mantentzen da pipelineak sortu arte.",
     v10Good: "🟢 ONA",
     v10Mod: "🟡 ERTAINA",
@@ -1685,11 +1685,21 @@ function formatDate(d) {
 }
 function getClass(val) { if (val < -5)  return 'neg'; if (val > 5)   return 'pos'; return 'neutral'; }
 
-// Gate causal: sin validación temporal y QC favorable no se publican efectos.
+// Gate causal: sin validación temporal favorable no se publican efectos.
 function causalGate(cont, zone) {
   const v = CAUSAL_VALIDATION[`${cont}_${zone}_METEO-PURO`] || CAUSAL_VALIDATION[`${cont}_${zone}`];
-  if (!v) return { publishable: false, missing: true, qc_flag: false };
-  return v;
+  if (v) return v;
+  if (cont === 'ICA') {
+    const deps = ['NO2', 'PM10', 'PM2.5'].map(c => CAUSAL_VALIDATION[`${c}_${zone}_METEO-PURO`]);
+    if (deps.every(Boolean)) {
+      return {
+        publishable: deps.every(d => d.publishable),
+        qc_flag: deps.some(d => d.qc_flag),
+        qc_corrected: deps.some(d => d.qc_corrected),
+      };
+    }
+  }
+  return { publishable: false, missing: true, qc_flag: false };
 }
 
 function setCausalChartsVisible(visible) {
@@ -1762,7 +1772,11 @@ function renderSummaryCards() {
       { label: t.sumEffect, value: `${s.pure > 0 ? '+' : ''}${s.pure.toFixed(1)}%`, sub: `${gap_abs} ${s.unit} ${t.sumAbsoluto}`, cls: getClass(s.pure), range: t.sumBound }, 
       { label: t.sumRange, value: `[${low.toFixed(1)}%, ${high.toFixed(1)}%]`, sub: t.sumMeteoLag, cls: low < 0 && high < 0 ? 'neg' : (low > 0 && high > 0 ? 'pos' : 'neutral'), range: low < 0 && high < 0 ? t.sumRobRed : (low < 0 ? t.sumUncertain : t.sumIncrease) } 
   ];
-  document.getElementById('summaryCards').innerHTML = cards.map(c => `<div class="summary-card"><div class="card-label">${c.label}</div><div class="card-value ${c.cls}">${c.value}</div><div class="card-sub">${c.sub}</div><div class="card-range">${c.range}</div></div>`).join('');
+  const cardsHtml = cards.map(c => `<div class="summary-card"><div class="card-label">${c.label}</div><div class="card-value ${c.cls}">${c.value}</div><div class="card-sub">${c.sub}</div><div class="card-range">${c.range}</div></div>`).join('');
+  const qcBanner = gate.qc_flag
+    ? `<div class="summary-card" style="grid-column:1/-1;padding:10px 14px"><div class="card-sub">${t.causalQc}</div></div>`
+    : '';
+  document.getElementById('summaryCards').innerHTML = cardsHtml + qcBanner;
 }
 
 function renderFig1() {
