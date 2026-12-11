@@ -1,3 +1,4 @@
+from datetime import datetime
 import json
 import sys
 from pathlib import Path
@@ -28,7 +29,7 @@ MIN_COMMON_SENSORS = 15
 def load_sensor_daily() -> pd.DataFrame:
     """Agrega volumen diario por sensor usando el día local de Vitoria."""
     frames = []
-    for year in [2024, 2025, 2026]:
+    for year in range(2024, max(2026, datetime.now().year) + 1):
         path = TRAFFIC_DIR / f"trafico_{year}.csv"
         if not path.exists():
             continue

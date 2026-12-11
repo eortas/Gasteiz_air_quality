@@ -49,18 +49,29 @@ DATA_DIR    = ROOT_DIR / "data" / "raw" / "weather"
 CHECKPOINT  = DATA_DIR / "checkpoint_weather.json"
 ENV_FILE    = ROOT_DIR / ".env"
 
+sys.path.insert(0, str(ROOT_DIR / "src"))
+from config import KMH_TO_MS, TIMEZONE as CONFIG_TIMEZONE, localize_madrid_to_utc  # noqa: E402
+
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 # ─── CONFIGURACION ────────────────────────────────────────────────────────────
 VITORIA_LAT   = 42.8467
 VITORIA_LON   = -2.6726
-TIMEZONE      = "Europe/Madrid"
+TIMEZONE      = CONFIG_TIMEZONE
 START_DATE    = date(2024, 3, 1)
-END_DATE      = pd.Timestamp.now(tz=TIMEZONE).date() - timedelta(days=1)
+# Incluimos el día en curso (D) para disponer de sus horas hasta el corte de las 22:00.
+END_DATE      = pd.Timestamp.now(tz=TIMEZONE).date()
 DELAY_S       = 0.5
 BATCH_SIZE    = 500
 SUPABASE_DAYS = 90
 SUPABASE_FROM = datetime.now() - timedelta(days=SUPABASE_DAYS)
+WEATHER_SCHEMA_VERSION = "utc_v2"
+WIND_SPEED_COLS = [
+    "wind_speed_10m",
+    "wind_gusts_10m",
+    "daily_wind_speed_10m_max",
+    "daily_wind_gusts_10m_max",
+]
 
 HOURLY_VARS = [
     "temperature_2m",
@@ -188,35 +199,79 @@ def get_supabase_checkpoint(client):
 
 
 # ─── CHECKPOINT LOCAL ─────────────────────────────────────────────────────────
-def load_checkpoint(client) -> date:
-    # 1. Intentar con el JSON local
-    if CHECKPOINT.exists():
-        data = json.loads(CHECKPOINT.read_text(encoding="utf-8"))
-        last = date.fromisoformat(data["last_completed"])
-        next_day = last + timedelta(days=1)
-        print(f"  Reanudando desde {next_day} (checkpoint local JSON)")
-        return next_day
+def migrate_legacy_weather_csvs():
+    """Normaliza CSVs históricos heredados de Releases a UTC real y m/s de forma idempotente."""
+    migrated = 0
+    for csv_path in sorted(DATA_DIR.glob("weather_[0-9]*.csv")):
+        try:
+            df = pd.read_csv(csv_path, low_memory=False)
+        except Exception as exc:
+            print(f"  [WARN] No se pudo leer {csv_path.name} para migrar: {exc}")
+            continue
+        if df.empty or "timestamp" not in df.columns:
+            continue
 
-    # 2. Si no hay JSON, mirar el CSV del año más reciente
+        has_schema = "tz_schema" in df.columns and (df["tz_schema"] == WEATHER_SCHEMA_VERSION).all()
+        has_ms = "wind_unit" in df.columns and (df["wind_unit"] == "ms").all()
+        if has_schema and has_ms:
+            continue
+
+        if not has_schema:
+            # Las descargas v1 pedían hora local a Open-Meteo pero etiquetaban `timestamp` como UTC.
+            ts_utc = localize_madrid_to_utc(df["timestamp"], strip_existing_tz=True)
+            df = df.loc[ts_utc.notna()].copy()
+            ts_utc = ts_utc.loc[df.index]
+            df["timestamp"] = ts_utc.dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+            df["timestamp_local"] = ts_utc.dt.tz_convert(TIMEZONE).dt.strftime("%Y-%m-%dT%H:%M:%S")
+            df["tz_schema"] = WEATHER_SCHEMA_VERSION
+
+        if not has_ms:
+            for col in WIND_SPEED_COLS:
+                if col in df.columns:
+                    df[col] = pd.to_numeric(df[col], errors="coerce") * KMH_TO_MS
+            df["wind_unit"] = "ms"
+
+        df = df.drop_duplicates(subset=["timestamp"], keep="last").sort_values("timestamp")
+        df.to_csv(csv_path, index=False, encoding="utf-8")
+        migrated += 1
+        print(f"  [MIGRATED] {csv_path.name} -> UTC real + m/s ({len(df):,} filas)")
+    return migrated
+
+
+def load_checkpoint(client) -> date:
+    """Detecta la fecha de reanudación usando el máximo entre JSON y CSV local."""
+    candidates: list[date] = []
+
+    if CHECKPOINT.exists():
+        try:
+            data = json.loads(CHECKPOINT.read_text(encoding="utf-8"))
+            candidates.append(date.fromisoformat(data["last_completed"]))
+        except Exception:
+            pass
+
     current_year = datetime.now().year
     for year in range(current_year, START_DATE.year - 1, -1):
         csv_path = DATA_DIR / f"weather_{year}.csv"
         if csv_path.exists():
             try:
-                # Leer solo la última fila para ser eficientes
                 df_last = pd.read_csv(csv_path, usecols=["timestamp"]).tail(1)
                 if not df_last.empty:
-                    last_ts = pd.to_datetime(df_last["timestamp"].iloc[0])
-                    checkpoint = last_ts.date()
-                    print(f"  Checkpoint detectado desde {csv_path.name}: {checkpoint}")
-                    return checkpoint
-            except:
+                    last_ts = pd.to_datetime(df_last["timestamp"].iloc[0], utc=True)
+                    candidates.append(last_ts.tz_convert(TIMEZONE).date())
+                    break
+            except Exception:
                 continue
+
+    if candidates:
+        best = max(candidates)
+        next_day = max(START_DATE, min(best, END_DATE) - timedelta(days=1))
+        print(f"  Reanudando desde {next_day} (máximo checkpoint/CSV)")
+        return next_day
 
     # 3. Intentar con Supabase como fallback
     supabase_last = get_supabase_checkpoint(client)
     if supabase_last:
-        next_day = supabase_last.date() + timedelta(days=1)
+        next_day = max(START_DATE, supabase_last.date() - timedelta(days=1))
         print(f"  Reanudando desde {next_day} (checkpoint Supabase)")
         return next_day
 
@@ -247,16 +302,15 @@ def fetch_month(year: int, month: int) -> pd.DataFrame:
         "end_date":           last_day.isoformat(),
         "hourly":             ",".join(HOURLY_VARS),
         "daily":              ",".join(DAILY_VARS),
-        "timezone":           TIMEZONE,
-        "wind_speed_unit":    "kmh",
+        "timezone":           "UTC",
+        "wind_speed_unit":    "ms",
         "precipitation_unit": "mm",
         "temperature_unit":   "celsius",
     }
 
-    # Si la fecha de fin está dentro de los últimos 90 días, la API de archivo puede tener retraso.
-    # Usamos la API de forecast estándar que permite consultar los últimos 90 días en tiempo real.
-    days_ago = (date.today() - last_day).days
-    if days_ago < 90:
+    # Open-Meteo /v1/forecast solo admite start_date hasta ~90 días atrás.
+    days_from_start = (date.today() - first_day).days
+    if days_from_start < 85:
         url = "https://api.open-meteo.com/v1/forecast"
     else:
         url = "https://archive-api.open-meteo.com/v1/archive"
@@ -282,6 +336,8 @@ def fetch_month(year: int, month: int) -> pd.DataFrame:
     df["longitude"]   = data.get("longitude", VITORIA_LON)
     df["elevation_m"] = data.get("elevation", None)
     df["date"]        = df["timestamp"].dt.date
+    df["tz_schema"]   = WEATHER_SCHEMA_VERSION
+    df["wind_unit"]   = "ms"
 
     # Merge con resumen diario
     daily_raw   = data.get("daily", {})
@@ -303,9 +359,15 @@ def fetch_month(year: int, month: int) -> pd.DataFrame:
 def append_to_csv(df: pd.DataFrame, year: int):
     if df.empty:
         return
-    filepath     = DATA_DIR / f"weather_{year}.csv"
-    write_header = not filepath.exists()
-    df.to_csv(filepath, mode="a", header=write_header, index=False, encoding="utf-8")
+    filepath = DATA_DIR / f"weather_{year}.csv"
+    if filepath.exists():
+        try:
+            existing = pd.read_csv(filepath, low_memory=False)
+            df = pd.concat([existing, df], ignore_index=True)
+        except Exception as exc:
+            print(f"  [WARN] Error leyendo {filepath.name} para deduplicar: {exc}")
+    df = df.drop_duplicates(subset=["timestamp"], keep="last").sort_values("timestamp")
+    df.to_csv(filepath, index=False, encoding="utf-8")
 
 
 # ─── DESCARGA PRINCIPAL ───────────────────────────────────────────────────────
@@ -316,6 +378,7 @@ def main(local_only: bool = False):
     print(f"  Directorio de datos : {DATA_DIR}")
     print()
 
+    migrate_legacy_weather_csvs()
     client  = None if local_only else get_supabase_client()
     current = load_checkpoint(client)
 
@@ -353,21 +416,23 @@ def main(local_only: bool = False):
             print("sin datos")
             continue
 
-        # Filtrar desde current (primer mes puede ser parcial)
-        df_filtered = df[df["timestamp"].dt.date >= current].copy()
+        # Filtrar por fecha local desde current para incluir todas las horas de hoy hasta las 22:00.
+        df_filtered = df[df["timestamp_local"].dt.date >= current].copy()
         print(f"{len(df_filtered)} filas")
 
-        # Interpolar NaN en columnas numéricas (huecos cortos de la API)
-        # Se aplica ANTES de dividir en CSV y Supabase para que ambos se beneficien.
+        # Interpolamos solo huecos cortos interiores (hasta 3 h) sin rellenar extremos con bfill/ffill.
         num_cols = df_filtered.select_dtypes(include="number").columns
-        df_filtered[num_cols] = df_filtered[num_cols].interpolate(method="linear", limit=6)
-        df_filtered[num_cols] = df_filtered[num_cols].bfill().ffill()
+        df_filtered[num_cols] = df_filtered[num_cols].interpolate(
+            method="linear", limit=3, limit_area="inside"
+        )
 
-        # 1. CSV local — guardar timestamp como string legible
+        # 1. CSV local — particionamos por año de timestamp UTC y deduplicamos al guardar.
         df_csv = df_filtered.copy()
+        df_csv["year_utc"] = df_csv["timestamp"].dt.year
         df_csv["timestamp"] = df_csv["timestamp"].dt.strftime("%Y-%m-%dT%H:%M:%SZ")
         df_csv["timestamp_local"] = df_filtered["timestamp_local"].dt.strftime("%Y-%m-%dT%H:%M:%S")
-        append_to_csv(df_csv, year)
+        for csv_year, df_year in df_csv.groupby("year_utc"):
+            append_to_csv(df_year.drop(columns=["year_utc"]), int(csv_year))
 
         # 2. Buffer Supabase — solo ultimos 90 dias
         cutoff_dt = pd.Timestamp(SUPABASE_FROM, tz="UTC")

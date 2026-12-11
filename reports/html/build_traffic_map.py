@@ -16,13 +16,16 @@ def build_traffic_dashboard():
     print("Cargando sensores...")
     sensors_df = pd.read_csv(TRAFFIC_DIR / "sensors.csv", dtype={"code": str})
 
-    # El CSV se genera por año; tomamos el más reciente en vez de fijar 2026.
-    traffic_files = sorted(TRAFFIC_DIR.glob("trafico_*.csv"))
+    # Cargamos los dos últimos ficheros anuales por si el año nuevo acaba de empezar.
+    traffic_files = sorted(TRAFFIC_DIR.glob("trafico_[0-9]*.csv"))
     if not traffic_files:
         raise FileNotFoundError(f"No hay ficheros trafico_*.csv en {TRAFFIC_DIR}")
-    traffic_path = traffic_files[-1]
-    print(f"Cargando datos de tráfico ({traffic_path.name})...")
-    traffic_df = pd.read_csv(traffic_path, dtype={"code": str})
+    recent_files = traffic_files[-2:]
+    print(f"Cargando datos de tráfico ({', '.join(f.name for f in recent_files)})...")
+    traffic_df = pd.concat(
+        [pd.read_csv(f, dtype={"code": str}, low_memory=False) for f in recent_files],
+        ignore_index=True,
+    )
     traffic_df["start_date"] = pd.to_datetime(traffic_df["start_date"], utc=True)
     # El día que percibe el ciudadano es el local: en UTC la hora punta de la
     # mañana cae en el día anterior durante el horario de verano.

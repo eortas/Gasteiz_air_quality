@@ -232,9 +232,14 @@ def get_local_checkpoint() -> datetime:
                 # Leer solo la última fila para ser eficientes
                 df_last = pd.read_csv(csv_path, usecols=["timestamp"]).tail(1)
                 if not df_last.empty:
-                    last_ts = pd.to_datetime(df_last["timestamp"].iloc[0])
-                    # Devolvemos el primer día de ese mes para asegurar que el mes en curso se complete
-                    checkpoint = last_ts.replace(day=1, hour=0, minute=0, second=0).to_pydatetime()
+                    last_ts = pd.to_datetime(df_last["timestamp"].iloc[0], utc=True)
+                    # Devolvemos el primer día de ese mes en hora local sin tz para comparar con START_DATE.
+                    checkpoint = (
+                        last_ts.tz_convert("Europe/Madrid")
+                        .tz_localize(None)
+                        .replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+                        .to_pydatetime()
+                    )
                     print(f"  Checkpoint detectado desde {csv_path.name}: {checkpoint.date()}")
                     return checkpoint
             except:

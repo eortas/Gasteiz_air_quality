@@ -47,16 +47,21 @@ DATA_DIR   = ROOT_DIR / "data" / "raw" / "traffic"
 CHECKPOINT = DATA_DIR / "checkpoint.json"
 ENV_FILE   = ROOT_DIR / ".env"
 
+sys.path.insert(0, str(ROOT_DIR / "src"))
+from config import TIMEZONE, localize_madrid_to_utc  # noqa: E402
+
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 # ─── CONFIGURACION ────────────────────────────────────────────────────────────
 BASE_URL      = "https://www.vitoria-gasteiz.org/c11-01w/traffic"
 START_DATE    = datetime(2024, 3, 1)
-END_DATE      = pd.Timestamp.now(tz="Europe/Madrid").floor("D").tz_localize(None).to_pydatetime()
+# Incluimos el día en curso (D) para disponer de sus horas hasta el corte de las 22:00.
+END_DATE      = pd.Timestamp.now(tz=TIMEZONE).floor("D").tz_localize(None).to_pydatetime()
 DELAY_SECONDS = 1.0
 BATCH_SIZE    = 500
 SUPABASE_DAYS = 30
 SUPABASE_FROM = END_DATE - timedelta(days=SUPABASE_DAYS)
+TRAFFIC_SCHEMA_VERSION = "utc_v2"
 
 
 # ─── SUPABASE ─────────────────────────────────────────────────────────────────
@@ -192,37 +197,95 @@ def get_sensors(client) -> pd.DataFrame:
     return df
 
 
-# ─── CHECKPOINT ───────────────────────────────────────────────────────────────
-def load_checkpoint(client) -> datetime:
-    # 1. Intentar con el JSON local
-    if CHECKPOINT.exists():
-        data = json.loads(CHECKPOINT.read_text(encoding="utf-8"))
-        last = datetime.fromisoformat(data["last_completed"])
-        next_day = last + timedelta(days=1)
-        print(f"  Reanudando desde {next_day.date()} (checkpoint local JSON)")
-        return next_day.replace(tzinfo=None)
+# ─── CHECKPOINT Y MIGRACIÓN ───────────────────────────────────────────────────
+def migrate_legacy_traffic_csvs() -> int:
+    """Convierte a UTC real los CSVs de tráfico etiquetados previamente en hora local."""
+    migrated = 0
+    for csv_path in sorted(DATA_DIR.glob("trafico_[0-9]*.csv")):
+        if "geo" in csv_path.name:
+            continue
+        try:
+            header_cols = pd.read_csv(csv_path, nrows=0).columns.tolist()
+            if "tz_schema" in header_cols:
+                schema_col = pd.read_csv(csv_path, usecols=["tz_schema"])["tz_schema"]
+                if (schema_col == TRAFFIC_SCHEMA_VERSION).all():
+                    continue
+            df = pd.read_csv(csv_path, dtype={"code": str}, low_memory=False)
+        except Exception as exc:
+            print(f"  [WARN] No se pudo inspeccionar {csv_path.name}: {exc}")
+            continue
 
-    # 2. Si no hay JSON, mirar el CSV del año más reciente
+        if df.empty or "start_date" not in df.columns:
+            continue
+
+        # Si el archivo mezcla filas antiguas sin tz_schema y nuevas con utc_v2,
+        # solo re-localizamos las filas que no llevan la marca utc_v2.
+        if "tz_schema" in df.columns:
+            legacy_mask = df["tz_schema"].fillna("") != TRAFFIC_SCHEMA_VERSION
+        else:
+            legacy_mask = pd.Series(True, index=df.index)
+
+        if legacy_mask.any():
+            fixed_utc = localize_madrid_to_utc(
+                df.loc[legacy_mask, "start_date"], strip_existing_tz=True
+            )
+            df.loc[legacy_mask, "start_date"] = fixed_utc.dt.strftime("%Y-%m-%dT%H:%M:%S+00:00")
+
+        start_utc = pd.to_datetime(df["start_date"], utc=True, errors="coerce")
+        df = df.loc[start_utc.notna()].copy()
+        start_utc = start_utc.loc[df.index].dt.floor("h")
+        df["start_date"] = start_utc.dt.strftime("%Y-%m-%dT%H:%M:%S+00:00")
+        df["end_date"] = (start_utc + pd.Timedelta(hours=1)).dt.strftime("%Y-%m-%dT%H:%M:%S+00:00")
+        df["tz_schema"] = TRAFFIC_SCHEMA_VERSION
+        df = (
+            df.drop_duplicates(subset=["code", "start_date"], keep="last")
+            .sort_values(["start_date", "code"])
+            .reset_index(drop=True)
+        )
+        df.to_csv(csv_path, index=False, encoding="utf-8")
+        migrated += 1
+        print(f"  [MIGRATED] {csv_path.name} -> UTC real ({len(df):,} filas)")
+    return migrated
+
+
+def load_checkpoint(client) -> datetime:
+    """Detecta el día de reanudación tomando el máximo entre JSON y CSV local."""
+    candidates: list[datetime] = []
+
+    if CHECKPOINT.exists():
+        try:
+            data = json.loads(CHECKPOINT.read_text(encoding="utf-8"))
+            last = datetime.fromisoformat(data["last_completed"]).replace(tzinfo=None)
+            candidates.append(last.replace(hour=0, minute=0, second=0, microsecond=0))
+        except Exception:
+            pass
+
     current_year = datetime.now().year
     for year in range(current_year, START_DATE.year - 1, -1):
         csv_path = DATA_DIR / f"trafico_{year}.csv"
         if csv_path.exists():
             try:
-                # Leer solo la última fila para ser eficientes
                 df_last = pd.read_csv(csv_path, usecols=["start_date"]).tail(1)
                 if not df_last.empty:
-                    last_ts = pd.to_datetime(df_last["start_date"].iloc[0])
-                    # No sumamos un día aquí para asegurar que el último día se completó si la descarga se cortó
-                    checkpoint = last_ts.replace(hour=0, minute=0, second=0).to_pydatetime()
-                    print(f"  Checkpoint detectado desde {csv_path.name}: {checkpoint.date()}")
-                    return checkpoint.replace(tzinfo=None)
-            except:
+                    last_ts = pd.to_datetime(df_last["start_date"].iloc[0], utc=True)
+                    local_day = last_ts.tz_convert(TIMEZONE).tz_localize(None).replace(
+                        hour=0, minute=0, second=0, microsecond=0
+                    )
+                    candidates.append(local_day)
+                    break
+            except Exception:
                 continue
+
+    if candidates:
+        best = max(candidates)
+        next_day = max(START_DATE, min(best, END_DATE) - timedelta(days=1))
+        print(f"  Reanudando desde {next_day.date()} (máximo checkpoint/CSV)")
+        return next_day.replace(tzinfo=None)
 
     # 3. Intentar con Supabase como fallback
     supabase_last = get_supabase_checkpoint(client)
     if supabase_last:
-        next_day = supabase_last.replace(hour=0, minute=0, second=0) + timedelta(days=1)
+        next_day = max(START_DATE, supabase_last.replace(hour=0, minute=0, second=0) - timedelta(days=1))
         print(f"  Reanudando desde {next_day.date()} (checkpoint Supabase)")
         return next_day.replace(tzinfo=None)
 
@@ -269,7 +332,9 @@ def aggregate_to_hourly(records: list) -> list:
         return []
 
     df = pd.DataFrame(records)
-    df["startDate"] = pd.to_datetime(df["startDate"], utc=True, errors="coerce")
+    df["code"] = df["code"].astype(str)
+    # La API municipal devuelve startDate en hora local sin zona horaria.
+    df["startDate"] = localize_madrid_to_utc(df["startDate"])
     df = df.dropna(subset=["startDate"])
     df["hour"] = df["startDate"].dt.floor("h")
 
@@ -287,9 +352,10 @@ def aggregate_to_hourly(records: list) -> list:
     agg["end_date"]   = (agg["hour"] + pd.Timedelta(hours=1)).dt.strftime("%Y-%m-%dT%H:%M:%S+00:00")
     agg["occupancy"]  = agg["occupancy"].round(4)
     agg["load"]       = agg["load"].round(4)
+    agg["tz_schema"]  = TRAFFIC_SCHEMA_VERSION
     agg               = agg.drop(columns=["hour"])
 
-    return agg[["code", "start_date", "end_date", "volume", "occupancy", "load"]].to_dict(orient="records")
+    return agg[["code", "start_date", "end_date", "volume", "occupancy", "load", "tz_schema"]].to_dict(orient="records")
 
 
 # ─── GUARDAR CSV LOCAL ────────────────────────────────────────────────────────
@@ -297,15 +363,17 @@ def append_to_csv(records: list, year: int):
     if not records:
         return
     df = pd.DataFrame(records)
+    df["code"] = df["code"].astype(str)
     filepath = DATA_DIR / f"trafico_{year}.csv"
     if filepath.exists():
         try:
-            df_old = pd.read_csv(filepath)
+            df_old = pd.read_csv(filepath, dtype={"code": str}, low_memory=False)
             df = pd.concat([df_old, df], ignore_index=True)
         except Exception as e:
             print(f"  Error leyendo CSV existente para deduplicar: {e}")
-            
+
     df.drop_duplicates(subset=["code", "start_date"], keep="last", inplace=True)
+    df.sort_values(["start_date", "code"], inplace=True)
     df.to_csv(filepath, index=False, encoding="utf-8")
 
 
@@ -317,16 +385,17 @@ def main(local_only: bool = False):
     print(f"  Directorio de datos : {DATA_DIR}")
     print()
 
+    migrate_legacy_traffic_csvs()
     client     = None if local_only else get_supabase_client()
     sensors_df = get_sensors(client)
     print(f"  Sensores MS         : {len(sensors_df)}")
 
     current    = load_checkpoint(client)
-    total_days = (END_DATE - START_DATE).days
-    remaining  = (END_DATE - current).days
+    total_days = max(1, (END_DATE - START_DATE).days + 1)
+    remaining  = (END_DATE - current).days + 1
 
     print(f"  Rango completo      : {START_DATE.date()} -> {END_DATE.date()} ({total_days} dias)")
-    print(f"  Por descargar       : {current.date()} -> {END_DATE.date()} ({remaining} dias)")
+    print(f"  Por descargar       : {current.date()} -> {END_DATE.date()} ({max(0, remaining)} dias)")
     print(f"  Granularidad        : 1 hora (agregado desde 15 min)")
     print(f"  Supabase            : mantiene ultimos {SUPABASE_DAYS} dias")
     print(f"  Destino             : CSV local {'+ Supabase' if client else '(solo local)'}")
@@ -346,7 +415,7 @@ def main(local_only: bool = False):
     supabase_buf = []
 
     try:
-        while current < END_DATE:
+        while current <= END_DATE:
             done = (current - START_DATE).days
             pct  = done / total_days * 100
             print(

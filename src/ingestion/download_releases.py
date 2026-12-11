@@ -1,6 +1,7 @@
 import requests
 import os
 import json
+from datetime import datetime
 from pathlib import Path
 from loguru import logger
 
@@ -9,10 +10,11 @@ RELEASE_TAG = "latest-data"
 BASE_URL = f"https://github.com/{REPO}/releases/download/{RELEASE_TAG}"
 
 ROOT_DIR = Path(__file__).parent.parent.parent
+YEARS = list(range(2024, max(2026, datetime.now().year) + 1))
 
 FILES_TO_DOWNLOAD = {
-    "data/raw/traffic": ["trafico_2024.csv.gz", "trafico_2025.csv.gz", "trafico_2026.csv.gz", "sensors.csv.gz"],
-    "data/raw/weather": ["weather_2024.csv.gz", "weather_2025.csv.gz", "weather_2026.csv.gz"]
+    "data/raw/traffic": [f"trafico_{year}.csv.gz" for year in YEARS] + ["sensors.csv.gz"],
+    "data/raw/weather": [f"weather_{year}.csv.gz" for year in YEARS],
 }
 
 AIR_MANIFEST = "air_source_manifest.json"
@@ -57,7 +59,8 @@ def main():
 
     source_dir = ROOT_DIR / "data" / "raw" / "air" / "source"
     source_dir.mkdir(parents=True, exist_ok=True)
-    for filename in ["kunak_2024.csv.gz", "kunak_2025.csv.gz", "kunak_2026.csv.gz"]:
+    for year in YEARS:
+        filename = f"kunak_{year}.csv.gz"
         if download_file(f"{BASE_URL}/{filename}", source_dir / filename):
             logger.success(f"OK - fuente Kunak {filename}")
         else:

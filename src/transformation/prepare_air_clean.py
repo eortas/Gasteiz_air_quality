@@ -1,19 +1,23 @@
 """Prepara datos de Kunak para modelado sin modificar la descarga original."""
 
-from pathlib import Path
 import json
+import sys
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 
 ROOT_DIR = Path(__file__).parent.parent.parent
+sys.path.insert(0, str(ROOT_DIR / "src"))
+from config import MIN_VALID_HOURS_DAY, PHYSICAL_LIMITS, TIMEZONE  # noqa: E402
+
 SOURCE_DIR = ROOT_DIR / "data" / "raw" / "air" / "source"
 OUTPUT_PATH = ROOT_DIR / "data" / "processed" / "air_clean_hourly.parquet"
 MANIFEST_PATH = ROOT_DIR / "data" / "processed" / "air_source_manifest.json"
 
 ZERO_IMPOSSIBLE = ["NO2", "ICA", "PM10", "PM2.5"]
-MIN_HOURLY_COVERAGE = 18
+MIN_HOURLY_COVERAGE = MIN_VALID_HOURS_DAY
 MAX_INTERPOLATION_HOURS = 3
 
 
@@ -48,6 +52,10 @@ def fill_short_gaps(group: pd.DataFrame) -> pd.DataFrame:
         last_pos = group.index.get_loc(idx[-1])
         if first_pos == 0 or last_pos == len(group) - 1:
             continue
+        ts_left = group["timestamp"].iloc[first_pos - 1]
+        ts_right = group["timestamp"].iloc[last_pos + 1]
+        if (ts_right - ts_left) > pd.Timedelta(hours=MAX_INTERPOLATION_HOURS + 1):
+            continue
         left = values.iloc[first_pos - 1]
         right = values.iloc[last_pos + 1]
         if pd.isna(left) or pd.isna(right):
@@ -61,9 +69,15 @@ def fill_short_gaps(group: pd.DataFrame) -> pd.DataFrame:
 
 def clean(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
-    df["date"] = df["timestamp"].dt.floor("D")
+    # Agrupamos los apagones por día civil local de Vitoria-Gasteiz.
+    df["date"] = df["timestamp"].dt.tz_convert(TIMEZONE).dt.floor("D").dt.tz_localize(None)
     df["sensor_down"] = False
     df["is_imputed"] = False
+
+    # Descartamos lecturas físicamente imposibles antes de evaluar cobertura.
+    for cont, (low, high) in PHYSICAL_LIMITS.items():
+        mask = (df["contaminante"] == cont) & ((df["valor"] < low) | (df["valor"] > high))
+        df.loc[mask, "valor"] = np.nan
 
     relevant = df["contaminante"].isin(ZERO_IMPOSSIBLE)
     daily = (

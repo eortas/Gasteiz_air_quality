@@ -99,10 +99,14 @@ MODEL_METRICS = get_model_metrics()
 # Unidades y umbrales de alerta (WHO 2021 guidelines, medias diarias).
 # Los umbrales se centralizan en config.py para que dashboard y modelo no divergan.
 sys.path.insert(0, str(Path(__file__).parent.parent))
-from config import ALERT_THRESHOLDS  # noqa: E402
+from config import ALERT_THRESHOLDS, MIN_VALID_HOURS_DAY, TIMEZONE  # noqa: E402
+from features.weather_forecast_features import (  # noqa: E402
+    FORECAST_VARS,
+    aggregate_forecast_day_features,
+)
 
 META = {
-    "NO2":   {"unit": "ug/m3", "alert": ALERT_THRESHOLDS["NO2"],   "label": "NO?"},
+    "NO2":   {"unit": "ug/m3", "alert": ALERT_THRESHOLDS["NO2"],   "label": "NO2"},
     "PM10":  {"unit": "ug/m3", "alert": ALERT_THRESHOLDS["PM10"],  "label": "PM10"},
     "PM2.5": {"unit": "ug/m3", "alert": ALERT_THRESHOLDS["PM2.5"], "label": "PM2.5"},
     "ICA":   {"unit": "idx",   "alert": ALERT_THRESHOLDS["ICA"],   "label": "ICA"},
@@ -110,13 +114,6 @@ META = {
 
 LATITUDE  = 42.8467
 LONGITUDE = -2.6716
-
-FORECAST_VARS = [
-    "temperature_2m", "precipitation", "rain", "snowfall",
-    "wind_speed_10m", "wind_direction_10m", "wind_gusts_10m",
-    "cloud_cover", "relative_humidity_2m", "boundary_layer_height",
-    "weather_code", "sunshine_duration",
-]
 
 
 # ??? HELPERS ??????????????????????????????????????????????????????????????????
@@ -166,6 +163,10 @@ def load_models() -> dict:
                 "prediction_mode": artifact["prediction_mode"],
                 "interval_method": artifact["interval_method"],
                 "interval_half_width_90": artifact["interval_half_width_90"],
+                "interval_relative_half_width_90": artifact.get("interval_relative_half_width_90"),
+                "interval_lower_relative_90": artifact.get("interval_lower_relative_90"),
+                "interval_upper_relative_90": artifact.get("interval_upper_relative_90"),
+                "interval_min_abs_90": artifact.get("interval_min_abs_90", 1.0),
                 "quality_gate": artifact["quality_gate"],
                 "model_version": artifact["model_version"],
                 "cv_rmse": metric.get("cv_rmse", 0),
@@ -266,16 +267,40 @@ def get_seasonal_fill_values(features: list, medians: dict, seasonal_medians: di
 def add_target_calendar_features(
     row: pd.DataFrame, first_prediction_date: pd.Timestamp
 ) -> pd.DataFrame:
-    """Añadimos el calendario conocido de D+1 y D+2."""
+    """Añadimos el calendario y festivos conocidos de D+1 y D+2."""
+    import holidays
+
     result = row.copy()
     first_date = pd.Timestamp(first_prediction_date)
+    years = sorted({first_date.year - 1, first_date.year, first_date.year + 1})
+    try:
+        es_holidays = holidays.Spain(years=years, subdiv="PV")
+        for year in years:
+            es_holidays[f"{year}-04-28"] = "San Prudencio"
+            es_holidays[f"{year}-08-05"] = "Virgen Blanca"
+    except Exception:
+        es_holidays = set()
+
+    source_is_workday = bool(result["is_workday"].iloc[0]) if "is_workday" in result.columns else True
+    source_is_holiday = bool(result["es_festivo"].iloc[0]) if "es_festivo" in result.columns else False
+    source_workday_eff = source_is_workday and not source_is_holiday
+
     for horizon in HORIZONS:
         date = first_date + pd.Timedelta(days=horizon - 1)
+        next_date = date + pd.Timedelta(days=1)
         prefix = f"d{horizon}"
+        t_holiday = int(date.date() in es_holidays)
+        next_holiday = int(next_date.date() in es_holidays)
+        t_workday = (date.dayofweek < 5) and (t_holiday == 0)
+        next_workday = (next_date.dayofweek < 5) and (next_holiday == 0)
+
         result[f"{prefix}_day_of_week"] = date.dayofweek
         result[f"{prefix}_month"] = date.month
         result[f"{prefix}_day_of_year"] = date.dayofyear
         result[f"{prefix}_is_weekend"] = int(date.dayofweek >= 5)
+        result[f"{prefix}_es_festivo"] = t_holiday
+        result[f"{prefix}_es_vispera_festivo"] = int((not next_workday) and t_workday)
+        result[f"{prefix}_workday_transition"] = int(t_workday) - int(source_workday_eff)
         result[f"{prefix}_dow_sin"] = np.sin(2 * np.pi * date.dayofweek / 7)
         result[f"{prefix}_dow_cos"] = np.cos(2 * np.pi * date.dayofweek / 7)
         result[f"{prefix}_doy_sin"] = np.sin(2 * np.pi * date.dayofyear / 365.25)
@@ -327,11 +352,17 @@ def load_prediction_row(target_date: pd.Timestamp = None) -> tuple[pd.DataFrame,
                     "traffic_volume", "temperature_2m"]
         available = [column for column in required if column in source.columns]
 
-        source_target = source[source["date"] == latest_allowed].dropna(subset=available)
+        valid_frame = source.dropna(subset=available)
+        if "traffic_hours" in valid_frame.columns:
+            valid_frame = valid_frame[valid_frame["traffic_hours"] >= MIN_VALID_HOURS_DAY]
+        if "weather_hours" in valid_frame.columns:
+            valid_frame = valid_frame[valid_frame["weather_hours"] >= MIN_VALID_HOURS_DAY]
+
+        source_target = valid_frame[valid_frame["date"] == latest_allowed]
         if source_target.empty:
             # Si el día exacto de corte no tiene todas las variables requeridas,
             # seleccionamos la fila más reciente con datos completos hasta esa fecha.
-            valid_source = source[source["date"] <= latest_allowed].dropna(subset=available)
+            valid_source = valid_frame[valid_frame["date"] <= latest_allowed]
             if valid_source.empty:
                 raise RuntimeError(
                     f"No hay registros con aire, tráfico y meteorología completos hasta {latest_allowed.date()}."
@@ -377,9 +408,9 @@ def load_prediction_row(target_date: pd.Timestamp = None) -> tuple[pd.DataFrame,
     return row, pred_date
 
 
-# ??? 3. PRON?STICO OPEN-METEO (OPCIONAL) ?????????????????????????????????????
-def fetch_forecast_d1(target_date: pd.Timestamp) -> dict:
-    """Descarga pron?stico Open-Meteo para el d?a de predicci?n y devuelve dict de features fc_*_d1."""
+# 3. PRONÓSTICO OPEN-METEO (OPCIONAL)
+def fetch_forecasts(first_target_date: pd.Timestamp) -> dict:
+    """Descargamos los pronósticos D+1 y D+2 en una sola llamada con modelo best_match."""
     try:
         import requests
     except ImportError:
@@ -388,114 +419,109 @@ def fetch_forecast_d1(target_date: pd.Timestamp) -> dict:
 
     url = "https://api.open-meteo.com/v1/forecast"
     params = {
-        "latitude":       LATITUDE,
-        "longitude":      LONGITUDE,
-        "hourly":         ",".join([
-            "temperature_2m", "relative_humidity_2m", "precipitation",
-            "rain", "snowfall", "wind_speed_10m", "wind_direction_10m",
-            "wind_gusts_10m", "cloud_cover", "boundary_layer_height",
-            "sunshine_duration", "weather_code",
-        ]),
-        "forecast_days":  3,
-        "timezone":       "Europe/Madrid",
+        "latitude": LATITUDE,
+        "longitude": LONGITUDE,
+        "hourly": ",".join(FORECAST_VARS),
+        "forecast_days": 4,
+        "timezone": TIMEZONE,
         "wind_speed_unit": "ms",
-        "models":          "icon_seamless",
     }
 
     try:
-        r = requests.get(url, params=params, timeout=15)
+        r = requests.get(url, params=params, timeout=20)
         r.raise_for_status()
         data = r.json()
     except Exception as e:
-        log(f"  [WARN]  Error Open-Meteo: {e} - usando proxy hist?rico del parquet")
+        log(f"  [WARN]  Error Open-Meteo: {e} - usando proxy histórico del parquet")
         return {}
 
     df = pd.DataFrame(data.get("hourly", {}))
-    # Open-Meteo devuelve horas locales y agregamos el día civil de Vitoria.
-    df["timestamp"] = pd.to_datetime(df["time"])
-    df["date"] = df["timestamp"].dt.date
-
-    tomorrow = target_date.date()
-    df_tomorrow = df[df["date"] == tomorrow]
-
-    if df_tomorrow.empty:
-        log(f"  [WARN]  Sin datos de {tomorrow} en Open-Meteo")
+    if df.empty or "time" not in df.columns:
         return {}
 
-    agg = {}
-    for col in FORECAST_VARS:
-        if col not in df_tomorrow.columns:
-            continue
-        if col in ["precipitation", "rain", "snowfall", "sunshine_duration"]:
-            agg[f"fc_{col}_d1"] = df_tomorrow[col].sum()
-        elif col == "wind_direction_10m":
-            rad = np.deg2rad(df_tomorrow[col])
-            direction = np.degrees(np.arctan2(np.sin(rad).mean(), np.cos(rad).mean())) % 360
-            agg[f"fc_{col}_d1"] = direction
-        else:
-            agg[f"fc_{col}_d1"] = df_tomorrow[col].mean()
+    df["timestamp"] = pd.to_datetime(df["time"])
+    df["date"] = df["timestamp"].dt.date
+    df["local_hour"] = df["timestamp"].dt.hour
 
-    # Componentes del viento
-    if "fc_wind_speed_10m_d1" in agg and "fc_wind_direction_10m_d1" in agg:
-        rad = np.deg2rad(agg["fc_wind_direction_10m_d1"])
-        agg["fc_wind_u_d1"] = -agg["fc_wind_speed_10m_d1"] * np.sin(rad)
-        agg["fc_wind_v_d1"] = -agg["fc_wind_speed_10m_d1"] * np.cos(rad)
-
-    # Punto de rocío del pronóstico
-    temp_tomorrow = df_tomorrow["temperature_2m"].mean()
-    rh_tomorrow = df_tomorrow["relative_humidity_2m"].mean()
-    agg["fc_dew_point_d1"] = temp_tomorrow - ((100.0 - rh_tomorrow) / 5.0)
-
-    # HDD del pronóstico
-    agg["fc_HDD_d1"] = max(0.0, 15.0 - temp_tomorrow) if pd.notna(temp_tomorrow) else 0.0
-
-    # Índice de ventilación del pronóstico
-    if "boundary_layer_height" in df_tomorrow.columns and "wind_speed_10m" in df_tomorrow.columns:
-        agg["fc_ventilation_index_d1"] = df_tomorrow["boundary_layer_height"].mean() * df_tomorrow["wind_speed_10m"].mean()
-
-    # Lluvia acumulada últimos 3 y 7 días (Scavenging Effect)
-    try:
-        if DATASET_PATH.exists():
-            df_hist = pd.read_parquet(DATASET_PATH)
-            df_hist["date"] = pd.to_datetime(df_hist["date"], utc=True)
-            last_precip = df_hist.sort_values("date")["precipitation"].tail(6).values.tolist()
-            precip_tomorrow = agg.get("fc_precipitation_d1", 0.0)
-            
-            # 3d: tomorrow + last 2 days of history
-            agg["fc_precipitation_acum_3d_d1"] = precip_tomorrow + sum(last_precip[-2:]) if len(last_precip) >= 2 else precip_tomorrow
-            # 7d: tomorrow + last 6 days of history
-            agg["fc_precipitation_acum_7d_d1"] = precip_tomorrow + sum(last_precip) if len(last_precip) >= 6 else precip_tomorrow
-    except Exception as e:
-        log(f"  [WARN] Falló cálculo de lluvia acumulada pronosticada: {e}")
-
-    log(f"  [OK] Pron?stico descargado: {len(agg)} features fc_*_d1 para {tomorrow}")
-    return agg
-
-
-def save_forecast_snapshot(target_date: pd.Timestamp, forecast: dict):
-    """Guarda el pronóstico emitido para poder entrenar con forecasts reales."""
-    if not forecast:
-        return
-    record = {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
-        "target_date": target_date.date().isoformat(),
-        "features": forecast,
-    }
-    with open(FORECAST_HISTORY_PATH, "a", encoding="utf-8") as file:
-        file.write(json.dumps(record, ensure_ascii=False) + "\n")
-
-
-def fetch_forecasts(first_target_date: pd.Timestamp) -> dict:
-    """Descargamos los pronósticos D+1 y D+2 con el mismo corte operativo."""
-    forecasts = {}
+    forecasts: dict[str, float] = {}
     for horizon in HORIZONS:
-        target_date = pd.Timestamp(first_target_date) + pd.Timedelta(days=horizon - 1)
-        horizon_forecast = fetch_forecast_d1(target_date)
-        forecasts.update({
-            key.replace("_d1", f"_d{horizon}"): value
-            for key, value in horizon_forecast.items()
-        })
+        target_day = (pd.Timestamp(first_target_date) + pd.Timedelta(days=horizon - 1)).date()
+        day_df = df[df["date"] == target_day]
+        if day_df.empty:
+            log(f"  [WARN]  Sin datos de {target_day} en Open-Meteo")
+            continue
+        agg = aggregate_forecast_day_features(day_df, horizon)
+        forecasts.update(agg)
+        log(f"  [OK] Pronóstico D+{horizon} ({target_day}): {len(agg)} features")
+
     return forecasts
+
+
+def apply_forecast_to_row(row: pd.DataFrame, forecast_override: dict) -> pd.DataFrame:
+    """Inyectamos el pronóstico live y recalculamos acumulados y deltas frente al día D."""
+    if not forecast_override:
+        return row
+    updated = row.copy()
+    for feat, val in forecast_override.items():
+        updated[feat] = val
+
+    # Lluvia acumulada prevista consistente para D+1 y D+2.
+    try:
+        hist_precip: list[float] = []
+        if (PROCESSED_DIR / "features_latest.parquet").exists():
+            df_hist = pd.read_parquet(PROCESSED_DIR / "features_latest.parquet", columns=["date", "precipitation"])
+            df_hist["date"] = pd.to_datetime(df_hist["date"], utc=True)
+            src_date = pd.to_datetime(updated["date"].iloc[0], utc=True)
+            hist_precip = (
+                df_hist[df_hist["date"] <= src_date]
+                .sort_values("date")["precipitation"]
+                .tail(6)
+                .fillna(0.0)
+                .tolist()
+            )
+        elif "precipitation" in updated.columns and pd.notna(updated["precipitation"].iloc[0]):
+            hist_precip = [float(updated["precipitation"].iloc[0])]
+
+        p_d = hist_precip[-1] if hist_precip else 0.0
+        p_d1_hist = hist_precip[-2] if len(hist_precip) >= 2 else 0.0
+        p1 = float(updated["fc_precipitation_d1"].iloc[0]) if "fc_precipitation_d1" in updated.columns and pd.notna(updated["fc_precipitation_d1"].iloc[0]) else 0.0
+        updated["fc_precipitation_acum_3d_d1"] = p1 + p_d + p_d1_hist
+        updated["fc_precipitation_acum_7d_d1"] = p1 + sum(hist_precip)
+
+        if "fc_precipitation_d2" in updated.columns and pd.notna(updated["fc_precipitation_d2"].iloc[0]):
+            p2 = float(updated["fc_precipitation_d2"].iloc[0])
+            updated["fc_precipitation_acum_3d_d2"] = p2 + p1 + p_d
+            updated["fc_precipitation_acum_7d_d2"] = p2 + p1 + sum(hist_precip[-5:])
+    except Exception as exc:
+        log(f"  [WARN] Falló cálculo de lluvia acumulada pronosticada: {exc}")
+
+    # Recalculamos los deltas meteorológicos D+h frente al día D observado.
+    delta_pairs = [
+        ("temperature_2m", "temp_media_dia", "temp_delta"),
+        ("HDD", "HDD", "HDD_delta"),
+        ("wind_speed_10m", "wind_speed_10m", "wind_delta"),
+        ("wind_gusts_10m", "wind_gusts_10m", "wind_gusts_delta"),
+        ("relative_humidity_2m", "relative_humidity_2m", "rh_delta"),
+        ("pressure_msl", "pressure_msl", "pressure_delta"),
+        ("sunshine_duration", "sunshine_duration", "sunshine_delta"),
+        ("stagnation_hours", "stagnation_hours", "stagnation_delta"),
+    ]
+    for h in HORIZONS:
+        for fc_base, obs_col, out_name in delta_pairs:
+            fc_col = f"fc_{fc_base}_d{h}"
+            if fc_col in updated.columns and obs_col in updated.columns:
+                fc_val = updated[fc_col].iloc[0]
+                obs_val = updated[obs_col].iloc[0]
+                if pd.notna(fc_val) and pd.notna(obs_val):
+                    updated[f"fc_{out_name}_d{h}"] = float(fc_val) - float(obs_val)
+
+    return updated
+
+
+def fetch_forecast_d1(target_date: pd.Timestamp) -> dict:
+    """Conservamos compatibilidad de firma devolviendo el bloque D+1."""
+    all_fc = fetch_forecasts(target_date)
+    return {k: v for k, v in all_fc.items() if k.endswith("_d1")}
 
 
 def save_forecast_snapshots(first_target_date: pd.Timestamp, forecast: dict):
@@ -529,42 +555,81 @@ def generate_llm_narrative(target: str, pred_val: float, base_val: float, positi
     import os
     import json
 
+    feat_map = {
+        "fc_temperature_2m_d1": "temperatura prevista",
+        "fc_temp_delta_d1": "cambio de temperatura previsto",
+        "fc_HDD_d1": "demanda de calefacción prevista",
+        "fc_HDD_delta_d1": "cambio de demanda térmica",
+        "fc_wind_speed_10m_d1": "velocidad del viento prevista",
+        "fc_wind_delta_d1": "cambio previsto del viento",
+        "fc_wind_gusts_10m_d1": "rachas de viento previstas",
+        "fc_wind_morning_d1": "viento previsto en hora punta",
+        "fc_stagnation_hours_d1": "horas de calma atmosférica previstas",
+        "fc_wet_hours_d1": "horas de precipitación previstas",
+        "fc_sunshine_duration_d1": "insolación prevista",
+        "fc_cloud_cover_d1": "nubosidad prevista",
+        "fc_relative_humidity_2m_d1": "humedad relativa prevista",
+        "fc_dew_point_d1": "punto de rocío previsto",
+        "fc_precipitation_d1": "precipitación prevista",
+        "fc_pressure_msl_d1": "presión atmosférica prevista",
+        "boundary_layer_height": "altura de mezcla atmosférica",
+        "NO2_zbe": "nivel actual de NO2 en ZBE",
+        "NO2_out": "nivel actual de NO2 exterior",
+        "PM10_zbe": "nivel actual de PM10 en ZBE",
+        "PM10_out": "nivel actual de PM10 exterior",
+        "PM2.5_zbe": "nivel actual de PM2.5 en ZBE",
+        "PM2.5_out": "nivel actual de PM2.5 exterior",
+        "NO2_zbe_evening_3h": "NO2 vespertino (19-21h) en ZBE",
+        "NO2_out_evening_3h": "NO2 vespertino (19-21h) exterior",
+        "NO2_zbe_evening_ratio": "tendencia vespertina (19-21h) de NO2 en ZBE",
+        "NO2_out_evening_ratio": "tendencia vespertina (19-21h) de NO2 exterior",
+        "PM10_zbe_evening_3h": "PM10 vespertino (19-21h) en ZBE",
+        "PM2.5_zbe_evening_3h": "PM2.5 vespertino (19-21h) en ZBE",
+        "NO2_zbe_anomaly_7d": "anomalía de NO2 frente a su media 7d",
+        "PM10_zbe_anomaly_7d": "anomalía de PM10 frente a su media 7d",
+        "traffic_volume": "intensidad de tráfico del día",
+        "traffic_vol_per_sensor": "tráfico medio por espira",
+        "traffic_volume_lag_1d": "tráfico de ayer",
+        "exp_traffic_volume_d1": "tráfico esperado por calendario",
+        "exp_traffic_recent_volume_d1": "patrón reciente de tráfico",
+        "d1_workday_transition": "transición laboral/fin de semana",
+        "d1_is_weekend": "fin de semana",
+        "d1_es_festivo": "día festivo",
+        "is_weekend": "fin de semana",
+        "es_domingo": "domingo",
+    }
+
+    def feature_label(name):
+        if name in feat_map:
+            return feat_map[name]
+        base = name.replace("_d2", "_d1")
+        if base in feat_map:
+            return feat_map[base]
+        return name.replace("_", " ")
+
     api_key = os.getenv("GROQ_API_KEY")
     if not api_key:
+        top_labels = ", ".join(feature_label(f[0]) for f in positive_feats[:2])
         return {
-            "es": f"Predicción de {pred_val:.1f} µg/m³. Factores al alza: {', '.join([f[0] for f in positive_feats[:2]])}.",
-            "eu": f"{pred_val:.1f} µg/m³-ko iragarpena. Goranzko faktoreak: {', '.join([f[0] for f in positive_feats[:2]])}."
+            "es": f"Predicción de {pred_val:.1f} µg/m³. Factores al alza: {top_labels}.",
+            "eu": f"{pred_val:.1f} µg/m³-ko iragarpena. Goranzko faktoreak: {top_labels}."
         }
 
-    feat_map = {
-        "fc_temperature_2m_d1": "Temperatura alta",
-        "fc_wind_speed_10m_d1": "Velocidad del viento",
-        "fc_wind_gusts_10m_d1": "Ráfagas de viento",
-        "traffic_volume_lag_1d": "Tráfico reciente",
-        "NO2_zbe_roll_mean_7d": "Acumulación reciente de NO2",
-        "PM10_zbe_roll_mean_14d": "Acumulación reciente de PM10",
-        "is_weekend": "Día del fin de semana",
-        "es_domingo": "Domingo",
-        "fc_precipitation_d1": "Precipitación prevista",
-    }
-    
-    def feature_label(name):
-        return feat_map.get(name, feat_map.get(name.replace("_d2", "_d1"), name))
-
-    pos_str = ", ".join([f"{feature_label(f[0])} (+{round(f[1], 2)})" for f in positive_feats[:3]])
-    neg_str = ", ".join([f"{feature_label(f[0])} ({round(f[1], 2)})" for f in negative_feats[:3]])
+    pos_str = ", ".join([f"{feature_label(f[0])} ({f[1]:+.2f})" for f in positive_feats[:3]])
+    neg_str = ", ".join([f"{feature_label(f[0])} ({f[1]:+.2f})" for f in negative_feats[:3]])
 
     horizon = target_horizon(target)
     period_es = "mañana" if horizon == 1 else "pasado mañana"
     period_eu = "Bihar" if horizon == 1 else "Etzi"
     prompt = (
-        f"Contaminante: {target.split('_')[0]} | Zona: {target.split('_')[1].upper()} | Predicción: {round(pred_val, 1)} µg/m³ | Valor base histórico: {round(base_val, 1)} µg/m³\n"
-        f"Variables que AUMENTAN la concentración: {pos_str}\n"
-        f"Variables que REDUCEN la concentración: {neg_str}\n\n"
-        f"Genera un análisis ambiental directo y fluido para {period_es}, en 2 párrafos breves, explicando la influencia del tráfico, viento y condiciones meteorológicas.\n"
+        f"Contaminante: {target.split('_')[0]} | Zona: {target.split('_')[1].upper()} | Predicción: {round(pred_val, 1)} µg/m³ | Valor base: {round(base_val, 1)} µg/m³\n"
+        f"Factores que AUMENTAN la concentración: {pos_str}\n"
+        f"Factores que REDUCEN la concentración: {neg_str}\n\n"
+        f"Genera un análisis ambiental directo y fluido para {period_es}, en 2 párrafos breves, explicando la influencia del tráfico, la inercia reciente y la meteorología.\n"
         f"Responde ÚNICAMENTE con un JSON con el formato: {{\"es\": \"texto en castellano\", \"eu\": \"texto en euskera\"}}"
     )
 
+    groq_model = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
     try:
         import requests
         response = requests.post(
@@ -574,13 +639,13 @@ def generate_llm_narrative(target: str, pred_val: float, base_val: float, positi
                 "Content-Type": "application/json"
             },
             json={
-                "model": "qwen/qwen3.6-27b",
+                "model": groq_model,
                 "messages": [
                     {"role": "system", "content": "Eres un meteorólogo y analista ambiental de Vitoria-Gasteiz. Tu tarea es generar explicaciones en lenguaje natural claro y conciso sobre la calidad del aire. No incluyas explicaciones de razonamiento ni etiquetas <think>. Devuelve únicamente el objeto JSON bilingüe ('es' y 'eu')."},
                     {"role": "user", "content": prompt}
                 ],
                 "temperature": 0.3,
-                "max_tokens": 1500
+                "max_tokens": 1200
             },
             timeout=25
         )
@@ -597,28 +662,23 @@ def generate_llm_narrative(target: str, pred_val: float, base_val: float, positi
     except Exception as e:
         log(f"  [INFO] Groq API fallback activado: {e}")
 
-    # Fallback enriquecido en lenguaje natural de 2 párrafos si no responde la API
     cont_name = target.split('_')[0]
     zone_name = target.split('_')[1].upper()
-    
+
     es_text = (
         f"Para {period_es} se estima una concentración de {cont_name} de {round(pred_val, 1)} µg/m³ en la zona {zone_name}, "
-        f"frente a la media habitual de {round(base_val, 1)} µg/m³. "
-        f"Esta tendencia viene determinada principalmente por la dinámica meteorológica y el volumen de emisiones locales, "
-        f"donde factores como {pos_str} actúan incrementando los niveles atmosféricos.\n\n"
-        f"Por otra parte, la ventilación del valle de Vitoria y condiciones meteorológicas como {neg_str} "
-        f"contribuyen a limitar la acumulación de contaminantes, manteniendo la calidad del aire en niveles aceptables dentro de la ciudad."
+        f"partiendo de una referencia de {round(base_val, 1)} µg/m³. "
+        f"El repunte o mantenimiento de niveles responde principalmente a factores como {pos_str}.\n\n"
+        f"En sentido contrario, elementos como {neg_str} ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz."
     )
-    
+
     eu_text = (
         f"{period_eu} {cont_name} kontzentrazioa {round(pred_val, 1)} µg/m³-koa izatea aurreikusten da {zone_name} eremuan, "
-        f"ohiko {round(base_val, 1)} µg/m³-ko batez bestekoaren aldean. "
-        f"Joera hau egoera meteorologikoak eta bertako isurketek baldintzatzen dute, "
-        f"bereziki {pos_str} bezalako faktoreek kontzentrazioa handituz.\n\n"
-        f"Beste alde batetik, Gasteizko haraneko aireztapenak eta {neg_str} bezalako baldintzek "
-        f"kutsatzaileen metaketa mugatzen laguntzen dute, airearen kalitatea maila egokietan mantenduz."
+        f"{round(base_val, 1)} µg/m³-ko oinarritik abiatuta. "
+        f"Joera horretan {pos_str} bezalako faktoreek eragiten dute bereziki.\n\n"
+        f"Aldiz, {neg_str} bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
     )
-    
+
     return {"es": es_text, "eu": eu_text}
 
 
@@ -741,9 +801,9 @@ def extra_trees_local_contributions(model, X: pd.DataFrame):
 
 
 def ridge_local_contributions(model, X: pd.DataFrame):
-    """Descomponemos Ridge después de aplicar el escalado robusto entrenado."""
+    """Descomponemos Ridge/RidgeCV después de aplicar el escalado robusto entrenado."""
     scaler = model.named_steps["robustscaler"]
-    ridge = model.named_steps["ridge"]
+    ridge = model.named_steps.get("ridgecv") or model.named_steps["ridge"]
     scaled_values = scaler.transform(X)[0]
     contributions = scaled_values * np.asarray(ridge.coef_, dtype=float)
     base_value = float(np.asarray(ridge.intercept_).reshape(-1)[0])
@@ -765,11 +825,9 @@ def predict(models: dict, row: pd.DataFrame, forecast_override: dict = None,
     if pred_date is not None:
         row = add_target_calendar_features(row, pred_date)
 
-    # Aplicar pronóstico real si está disponible
+    # Aplicar pronóstico real y recalcular deltas/acumulados si está disponible
     if forecast_override:
-        row = row.copy()
-        for feat, val in forecast_override.items():
-            row[feat] = val
+        row = apply_forecast_to_row(row, forecast_override)
 
     for target, m in models.items():
         model    = m["model"]
@@ -910,22 +968,34 @@ def predict(models: dict, row: pd.DataFrame, forecast_override: dict = None,
         rmse_cv = m.get("test_persistence_rmse") if production_method == "persistence" else m.get("cv_rmse")
         if rmse_cv is None:
             rmse_cv = CV_RMSE.get(target)
+        lower_rel = m.get("interval_lower_relative_90")
+        upper_rel = m.get("interval_upper_relative_90")
         relative_half = m.get("interval_relative_half_width_90")
-        min_abs_half = m.get("interval_min_abs_90", 0.5)
-        if relative_half is not None:
-            interval_half_width = max(relative_half * max(abs(pred), 1.0), min_abs_half)
+        min_abs_half = float(m.get("interval_min_abs_90", 1.0))
+
+        if lower_rel is not None and upper_rel is not None:
+            scale = max(abs(pred), 2.0)
+            lower_half = max(float(lower_rel) * scale, min_abs_half)
+            upper_half = max(float(upper_rel) * scale, min_abs_half)
+            interval_method = "asymmetric_normalized_conformal_90"
+        elif relative_half is not None:
+            half = max(float(relative_half) * max(abs(pred), 1.0), min_abs_half)
+            lower_half = half
+            upper_half = half
             interval_method = "conformal_relative_90"
         elif rmse_cv is not None and rmse_cv > 0:
-            interval_half_width = m.get("interval_half_width_90", 1.645 * rmse_cv)
+            half = float(m.get("interval_half_width_90", 1.645 * rmse_cv))
+            lower_half = half
+            upper_half = half
             interval_method = m.get("interval_method", "normal_rmse_approximation")
         else:
-            # Sin métricas no publicamos una falsa incertidumbre.
-            interval_half_width = None
+            lower_half = None
+            upper_half = None
             interval_method = "unavailable"
         results[target] = {
             "prediction": round(pred, 2),
-            "lower":      round(max(0, pred - interval_half_width), 2) if interval_half_width is not None else None,
-            "upper":      round(pred + interval_half_width, 2) if interval_half_width is not None else None,
+            "lower":      round(max(0.0, pred - lower_half), 2) if lower_half is not None else None,
+            "upper":      round(pred + upper_half, 2) if upper_half is not None else None,
             "rmse_cv":    rmse_cv,
             "method":     production_method,
             "prediction_mode": prediction_mode,
@@ -1040,7 +1110,7 @@ def save_json(results: dict, pred_date: pd.Timestamp, run_type: str = "productio
         else:
             history = []
 
-        # Registro append-only: nunca sustituir una predicción ya emitida.
+        # Registro deduplicado por (prediction_date, run_type) hasta 180 días únicos.
         entry = {
             "prediction_date": pred_date.date().isoformat(),
             "prediction_dates": {
@@ -1054,8 +1124,11 @@ def save_json(results: dict, pred_date: pd.Timestamp, run_type: str = "productio
         }
         history.append(entry)
 
-        # Mantener las últimas 180 ejecuciones conservando su fecha de generación.
-        history = sorted(history, key=lambda x: x.get("generated_at", ""))[-180:]
+        deduped = {}
+        for item in sorted(history, key=lambda x: x.get("generated_at", "")):
+            key = (item.get("prediction_date", ""), item.get("run_type", "production"))
+            deduped[key] = item
+        history = sorted(deduped.values(), key=lambda x: x.get("prediction_date", ""))[-180:]
 
         history_path.write_text(
             json.dumps(history, indent=2, ensure_ascii=False), encoding="utf-8"
@@ -1106,17 +1179,8 @@ def main():
         if not date_arg:
             save_forecast_snapshots(pred_date, forecast_override)
 
-    # Aplicar pronóstico real a row si está disponible
-    if forecast_override:
-        row = row.copy()
-        for feat, val in forecast_override.items():
-            row[feat] = val
-
-    # No mezclamos el pronóstico de D+1 con variables observadas de D.
-    # Las features fc_* se activarán al reentrenar con snapshots históricos.
-
-    # 4. Predecir (con medianas estacionales)
-    results = predict(models, row, None, pred_date=pred_date)
+    # 4. Predecir (pasando forecast_override para recalcular acumulados y deltas)
+    results = predict(models, row, forecast_override=forecast_override, pred_date=pred_date)
 
     # El meta-modelo v2 se retiró: fue entrenado con otro modelo base y sus
     # residuos no son compatibles con forecast v10.

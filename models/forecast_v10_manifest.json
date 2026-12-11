@@ -1,11 +1,12 @@
 {
   "model_version": "forecast_v10",
-  "generated_at": "2026-12-07T21:07:13.647106+00:00",
+  "pipeline_revision": "v11",
+  "generated_at": "2026-12-11T13:05:20.796554+00:00",
   "experiment_tag": "production",
   "feature_limit": 0,
-  "persistence_shrinkage": false,
-  "data_start": "2024-08-09",
-  "data_end": "2026-12-06",
+  "persistence_shrinkage": true,
+  "data_start": "2024-08-07",
+  "data_end": "2026-12-09",
   "cutoff_hour_local": 22,
   "timezone": "Europe/Madrid",
   "feature_window": "local_day_before_cutoff",
@@ -23,55 +24,55 @@
   "recommended_deployment": "controlled_institutional_pilot",
   "external_validation_completed": false,
   "monitoring_required": true,
-  "dataset_sha256": "69c30491edda67f092be06ee0d0f0e961bdd2b538a81a478172b498c51497e36",
+  "dataset_sha256": "3460166d9e80c57303ae2c327fbe0a471b3e0899def096f7dd3af2661034b299",
   "artifacts": {
     "NO2_zbe_d1": {
       "file": "forecast_v10_NO2_zbe_d1.joblib",
-      "sha256": "77029076f23b3fa82247c68ab618bfd20fbef7c84bf7389fd06028243162f1b6"
+      "sha256": "9c8bf0550be0e46e28d8e170cd1fbc44f630dc7f75a8264a2f0372add6477c0d"
     },
     "NO2_out_d1": {
       "file": "forecast_v10_NO2_out_d1.joblib",
-      "sha256": "7b908b95b2c7213b3c57211e6bf42bbc9960a14e297543601da04c912f7ac7a5"
+      "sha256": "c836d41e6a938a796c1e34c588303b6a27985db04711f3b66f0dd8c481011390"
     },
     "PM10_zbe_d1": {
       "file": "forecast_v10_PM10_zbe_d1.joblib",
-      "sha256": "a5b859c12590a8bbd046d28b3770b73cf7a46b2a12aa8a965bc953df186d1610"
+      "sha256": "42a41ce115ecfea215107eb545d88f354524948fa873ce2bf3322f55fc110e35"
     },
     "PM10_out_d1": {
       "file": "forecast_v10_PM10_out_d1.joblib",
-      "sha256": "31f054d3e134a1604317484c21f332f65d960a0a4ad3f706ecf31e2a0debcd8c"
+      "sha256": "12f9d7902927f491a4539b1982cbac54f84840fe00b83e3973a9003f5175a568"
     },
     "PM2.5_zbe_d1": {
       "file": "forecast_v10_PM2.5_zbe_d1.joblib",
-      "sha256": "13bc17ba28064b7a170be3013d3c6eba3109f9d3701d4cc72b3ca48963790a29"
+      "sha256": "1b8a0af7da054f79ff51b5dedcb82fef221c8ad85422fde29773c7f0d1431934"
     },
     "PM2.5_out_d1": {
       "file": "forecast_v10_PM2.5_out_d1.joblib",
-      "sha256": "c399ab440da5238132a528dae63e20b6fa2cb5885d35a29f5cd7c178378bd420"
+      "sha256": "d0670c52d24f51574288edbaa4e54d9c8dd115a50ac938168f6667fdc535c00a"
     },
     "NO2_zbe_d2": {
       "file": "forecast_v10_NO2_zbe_d2.joblib",
-      "sha256": "46f133829c92fdf94a9bdf06cd1f4a19f379e81cc11be2e2599b54e3303a5e6e"
+      "sha256": "d78e4e1a42131321bac7f9c7b4f21006e56b0f963e3aa250c88bc70f39a9ba57"
     },
     "NO2_out_d2": {
       "file": "forecast_v10_NO2_out_d2.joblib",
-      "sha256": "9fcd1514d754b79d6aefd5ce2f556f7750f8814b174afeb201e8a03cb1b7103f"
+      "sha256": "2968c721130bf86682c215ecfe37688523ae4f25bb3abc1b5571b1b22b35d861"
     },
     "PM10_zbe_d2": {
       "file": "forecast_v10_PM10_zbe_d2.joblib",
-      "sha256": "71636f45463d574544661b671523c4487a069d8d5d8af67bd0a1de6f26fe1ad1"
+      "sha256": "2bab5a48f28b39f55d4eac3a7277b0998d2fb0183890675973641ad771b06838"
     },
     "PM10_out_d2": {
       "file": "forecast_v10_PM10_out_d2.joblib",
-      "sha256": "d4385253a79fa042a2a2561947b545c9a952f9fcf2f23392a84bbbad36427ba7"
+      "sha256": "ea04f79265b4285a2545fabcd8f9d474c6423ff45741f24b24c5684a817a3067"
     },
     "PM2.5_zbe_d2": {
       "file": "forecast_v10_PM2.5_zbe_d2.joblib",
-      "sha256": "b55a29443d2acf163d26a563af1b39fe89d66c6ce6c0a6fa4a2acfc6b48a6f3c"
+      "sha256": "3132ad48e78b43e948ab72611d924a610b572080b2a705c24f0822ab71c2a446"
     },
     "PM2.5_out_d2": {
       "file": "forecast_v10_PM2.5_out_d2.joblib",
-      "sha256": "824dd0f98551a1393072b024876f65a428357d4c152119423ab16ccb66a066dd"
+      "sha256": "3f5248f7948189e492be3386bf5d09d5a07082e0a4ada385862dcd1c9da40f39"
     }
   },
   "acceptance_rules": {

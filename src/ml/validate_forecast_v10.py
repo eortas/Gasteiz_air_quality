@@ -51,19 +51,21 @@ def validate(allow_dataset_change: bool = False):
     for horizon in HORIZONS:
         target_date = latest["date"] + pd.Timedelta(days=horizon)
         prefix = f"d{horizon}"
-        latest[f"{prefix}_day_of_week"] = target_date.dt.dayofweek
+        latest[f"{prefix}_day_of_week"] = target_date.dt.day_of_week
         latest[f"{prefix}_month"] = target_date.dt.month
-        latest[f"{prefix}_day_of_year"] = target_date.dt.dayofyear
-        latest[f"{prefix}_is_weekend"] = (target_date.dt.dayofweek >= 5).astype(int)
-        latest[f"{prefix}_dow_sin"] = np.sin(2 * np.pi * target_date.dt.dayofweek / 7)
-        latest[f"{prefix}_dow_cos"] = np.cos(2 * np.pi * target_date.dt.dayofweek / 7)
-        latest[f"{prefix}_doy_sin"] = np.sin(2 * np.pi * target_date.dt.dayofyear / 365.25)
-        latest[f"{prefix}_doy_cos"] = np.cos(2 * np.pi * target_date.dt.dayofyear / 365.25)
+        latest[f"{prefix}_day_of_year"] = target_date.dt.day_of_year
+        latest[f"{prefix}_is_weekend"] = (target_date.dt.day_of_week >= 5).astype(int)
+        latest[f"{prefix}_dow_sin"] = np.sin(2 * np.pi * target_date.dt.day_of_week / 7)
+        latest[f"{prefix}_dow_cos"] = np.cos(2 * np.pi * target_date.dt.day_of_week / 7)
+        latest[f"{prefix}_doy_sin"] = np.sin(2 * np.pi * target_date.dt.day_of_year / 365.25)
+        latest[f"{prefix}_doy_cos"] = np.cos(2 * np.pi * target_date.dt.day_of_year / 365.25)
 
     if contract.get("cutoff_hour_local") != 22:
         errors.append("El corte operativo no es 22:00")
     if contract.get("target_window") != "full_local_day":
         errors.append("El objetivo no representa el día local completo")
+    if contract.get("wind_unit") not in (None, "ms"):
+        errors.append(f"Unidad de viento inesperada en contrato: {contract.get('wind_unit')}")
     if not manifest.get("ready_for_production"):
         errors.append("El manifiesto no supera el control técnico")
     current_data_end = pd.to_datetime(training_data["date"], utc=True).max().date()

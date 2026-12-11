@@ -13,17 +13,21 @@ Uso:
 """
 
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 ROOT_DIR = Path(__file__).parent.parent.parent
+sys.path.insert(0, str(ROOT_DIR / "src"))
+from config import OUT_STATIONS, ZBE_DATE_NAIVE, ZBE_STATIONS  # noqa: E402
+
 STATION_PATH = ROOT_DIR / "data" / "processed" / "station_daily.csv"
 OUTPUT_PATH = ROOT_DIR / "models" / "station_qc.json"
 
-TREATED = ["PAUL", "FUEROS"]
-CONTROLS = ["LANDAZURI", "HUETOS", "ZUMABIDE", "BEATO"]
+TREATED = list(ZBE_STATIONS)
+CONTROLS = list(OUT_STATIONS)
 CONTAMINANTS = ["NO2", "PM10", "PM25"]
 
 # Umbral de cambio de régimen: 30 % respecto a la relación pre-ZBE.
@@ -31,7 +35,7 @@ SHIFT_THRESHOLD = 0.30
 ROLLING_DAYS = 28
 MIN_ROLLING_DAYS = 20
 
-ZBE_DATE = pd.Timestamp("2025-09-01")
+ZBE_DATE = ZBE_DATE_NAIVE
 
 # Coordenadas para el chequeo de spillover (mismas que el dashboard).
 COORDS = {
@@ -58,8 +62,64 @@ def load_station_daily() -> pd.DataFrame:
     return df.set_index("date").sort_index()
 
 
-def detect_regime_shifts(df: pd.DataFrame) -> dict:
+def _evaluate_station_against_ref(
+    df: pd.DataFrame, station: str, cont: str, reference: pd.Series, role: str
+) -> dict | None:
+    """Detecta un cambio de régimen sostenido frente a la serie de referencia."""
+    col = f"{station}_{cont}"
+    if col not in df.columns:
+        return None
+    ratio = (df[col] / reference).replace([np.inf, -np.inf], np.nan)
+    baseline = ratio[ratio.index < ZBE_DATE].median()
+    rolling = ratio.rolling(ROLLING_DAYS, min_periods=MIN_ROLLING_DAYS).median()
+    current = rolling.dropna().iloc[-1] if rolling.notna().any() else np.nan
+
+    if pd.isna(baseline) or pd.isna(current) or baseline <= 0:
+        return None
+
+    shift = current / baseline
+    flagged = shift >= 1 + SHIFT_THRESHOLD or shift <= 1 - SHIFT_THRESHOLD
+    if not flagged:
+        return None
+
+    first_shift = None
+    monthly = rolling.resample("MS").median().dropna()
+    if not monthly.empty:
+        if shift >= 1 + SHIFT_THRESHOLD:
+            trigger = baseline * (1 + SHIFT_THRESHOLD)
+            sustain = baseline * (1 + SHIFT_THRESHOLD * 0.5)
+            candidates = monthly[monthly >= trigger]
+            for month in candidates.index:
+                if (monthly.loc[month:] >= sustain).all():
+                    first_shift = month
+                    break
+        else:
+            trigger = baseline * (1 - SHIFT_THRESHOLD)
+            sustain = baseline * (1 - SHIFT_THRESHOLD * 0.5)
+            candidates = monthly[monthly <= trigger]
+            for month in candidates.index:
+                if (monthly.loc[month:] <= sustain).all():
+                    first_shift = month
+                    break
+
+    return {
+        "station": station,
+        "contaminant": cont,
+        "role": role,
+        "status": "flagged",
+        "action": "excluded_from_causal",
+        "baseline_ratio": round(float(baseline), 3),
+        "current_ratio": round(float(current), 3),
+        "shift_factor": round(float(shift), 3),
+        "since": first_shift.date().isoformat() if first_shift is not None else None,
+        "method": f"rolling_{ROLLING_DAYS}d_median_vs_pre_zbe",
+    }
+
+
+def detect_regime_shifts(df: pd.DataFrame) -> tuple[dict, dict]:
+    """Audita estaciones tratadas frente a controles y controles entre sí (leave-one-out)."""
     flags = {}
+    control_warnings = {}
     for cont in CONTAMINANTS:
         control_cols = [f"{s}_{cont}" for s in CONTROLS if f"{s}_{cont}" in df.columns]
         if len(control_cols) < 2:
@@ -67,54 +127,18 @@ def detect_regime_shifts(df: pd.DataFrame) -> dict:
         reference = df[control_cols].median(axis=1, skipna=True)
 
         for station in TREATED:
-            col = f"{station}_{cont}"
-            if col not in df.columns:
-                continue
-            ratio = (df[col] / reference).replace([np.inf, -np.inf], np.nan)
-            baseline = ratio[ratio.index < ZBE_DATE].median()
-            rolling = ratio.rolling(ROLLING_DAYS, min_periods=MIN_ROLLING_DAYS).median()
-            current = rolling.dropna().iloc[-1] if rolling.notna().any() else np.nan
+            info = _evaluate_station_against_ref(df, station, cont, reference, role="treated")
+            if info is not None:
+                flags[f"{station}_{cont}"] = info
 
-            if pd.isna(baseline) or pd.isna(current) or baseline <= 0:
-                continue
-
-            shift = current / baseline
-            flagged = shift >= 1 + SHIFT_THRESHOLD or shift <= 1 - SHIFT_THRESHOLD
-            if not flagged:
-                continue
-
-            first_shift = None
-            monthly = rolling.resample("MS").median().dropna()
-            if not monthly.empty:
-                if shift >= 1 + SHIFT_THRESHOLD:
-                    trigger = baseline * (1 + SHIFT_THRESHOLD)
-                    sustain = baseline * (1 + SHIFT_THRESHOLD * 0.5)
-                    candidates = monthly[monthly >= trigger]
-                    for month in candidates.index:
-                        if (monthly.loc[month:] >= sustain).all():
-                            first_shift = month
-                            break
-                else:
-                    trigger = baseline * (1 - SHIFT_THRESHOLD)
-                    sustain = baseline * (1 - SHIFT_THRESHOLD * 0.5)
-                    candidates = monthly[monthly <= trigger]
-                    for month in candidates.index:
-                        if (monthly.loc[month:] <= sustain).all():
-                            first_shift = month
-                            break
-
-            flags[col] = {
-                "station": station,
-                "contaminant": cont,
-                "status": "flagged",
-                "action": "excluded_from_causal",
-                "baseline_ratio": round(float(baseline), 3),
-                "current_ratio": round(float(current), 3),
-                "shift_factor": round(float(shift), 3),
-                "since": first_shift.date().isoformat() if first_shift is not None else None,
-                "method": f"rolling_{ROLLING_DAYS}d_median_vs_pre_zbe",
-            }
-    return flags
+        if len(control_cols) >= 3:
+            for station in CONTROLS:
+                other_cols = [c for c in control_cols if c != f"{station}_{cont}"]
+                loo_ref = df[other_cols].median(axis=1, skipna=True)
+                info = _evaluate_station_against_ref(df, station, cont, loo_ref, role="control")
+                if info is not None:
+                    control_warnings[f"{station}_{cont}"] = info
+    return flags, control_warnings
 
 
 def detect_spillover(df: pd.DataFrame) -> dict:
@@ -161,7 +185,7 @@ def main():
         raise FileNotFoundError(STATION_PATH)
 
     df = load_station_daily()
-    flags = detect_regime_shifts(df)
+    flags, control_warnings = detect_regime_shifts(df)
 
     # El ICA de una estación se calcula con sus PM; si el PM está contaminado,
     # el ICA también lo está aunque su ratio no se dispare.
@@ -191,6 +215,7 @@ def main():
         },
         "shift_threshold": SHIFT_THRESHOLD,
         "flags": flags,
+        "control_warnings": control_warnings,
         "excluded": sorted(flags.keys()),
         "spillover": spillover,
     }

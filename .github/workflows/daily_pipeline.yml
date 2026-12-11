@@ -8,8 +8,8 @@ on:
         type: boolean
         default: false
   schedule:
-    # 21:00 UTC ≈ 22:00 en Vitoria (CET). El pipeline espera el corte de las 22:00.
-    - cron: '0 21 * * *'
+    # 21:25 UTC ≈ 22:25 en Vitoria (CET). Margen para publicación completa tras el corte de las 22:00.
+    - cron: '25 21 * * *'
 
 permissions:
   contents: write           # necesario para hacer git push del index.html
@@ -44,13 +44,13 @@ jobs:
         run: |
           pip install --upgrade pip
           pip install \
-            pandas>=2.0 numpy>=1.24 \
-            scikit-learn>=1.3 lightgbm>=4.0 scipy>=1.11 statsmodels>=0.14 \
-            requests>=2.31 playwright>=1.40 \
-            supabase>=2.0 python-dotenv>=1.0 \
-            loguru>=0.7 joblib>=1.3 python-dateutil>=2.8 tqdm>=4.66 \
-            pyarrow>=14.0.0 matplotlib>=3.7 seaborn>=0.13 \
-            holidays>=0.30 optuna>=3.0
+            "pandas>=2.2,<4" "numpy>=2.0,<3" \
+            "scikit-learn==1.9.1" "lightgbm==4.7.0" "scipy>=1.14,<2" "statsmodels>=0.14,<1" \
+            "requests>=2.31" "playwright>=1.40" \
+            "supabase>=2.0" "python-dotenv>=1.0" \
+            "loguru>=0.7" "joblib==1.6.0" "python-dateutil>=2.8" "tqdm>=4.66" \
+            "pyarrow>=14.0.0" "matplotlib>=3.7" "seaborn>=0.13" \
+            "holidays>=0.80" "optuna>=3.0"
 
       - name: Instalar Playwright Chromium
         run: playwright install chromium --with-deps
@@ -93,7 +93,7 @@ jobs:
           git add "**/*.png" || true
           git add data/processed/*.json || true
           git add data/processed/weather_forecast_history.jsonl || true
-          git add data/raw/**/checkpoint_air.json || true
+          git add data/raw/air/source/checkpoint_air.json || true
           git add data/processed/predictions_latest.json || true
           git add data/processed/station_daily.csv || true
           git add data/processed/gv_daily.csv || true
@@ -107,8 +107,8 @@ jobs:
           git add models/drift_report.json || true
           git add models/causal_validation_v8.json || true
           # Los parquets son pesados: solo se versionan en el reentrenamiento
-          # semanal para tener una foto reproducible sin inflar el repo a diario.
-          if [ "${{ steps.training.outputs.retrain }}" = "true" ]; then
+          # semanal o cuando ocurre un auto-retrain por cambio de contrato.
+          if [ "${{ steps.training.outputs.retrain }}" = "true" ] || ! git diff --quiet models/forecast_v10_manifest.json; then
             git add data/processed/features_daily.parquet data/processed/features_latest.parquet || true
           fi
           git diff --staged --quiet || git commit -m "dashboard + data + bot: actualización automática $(date -u '+%Y-%m-%d')"

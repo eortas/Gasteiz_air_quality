@@ -6,8 +6,9 @@ representan lo que se conocía uno y dos días antes del día objetivo.
 
 import argparse
 import json
-from concurrent.futures import ThreadPoolExecutor
+import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -17,71 +18,26 @@ import requests
 
 
 ROOT_DIR = Path(__file__).parent.parent.parent
+sys.path.insert(0, str(ROOT_DIR / "src"))
+from config import LATITUDE, LONGITUDE, TIMEZONE  # noqa: E402
+from features.weather_forecast_features import (  # noqa: E402
+    HISTORICAL_FORECAST_VARS as FORECAST_VARS,
+    aggregate_forecast_day_features,
+)
+
 OUTPUT_PATH = ROOT_DIR / "data" / "processed" / "weather_forecast_history.jsonl"
-
-LATITUDE = 42.8467
-LONGITUDE = -2.6716
-TIMEZONE = "Europe/Madrid"
 API_URL = "https://previous-runs-api.open-meteo.com/v1/forecast"
-
-FORECAST_VARS = [
-    "temperature_2m",
-    "relative_humidity_2m",
-    "precipitation",
-    "rain",
-    "snowfall",
-    "wind_speed_10m",
-    "wind_direction_10m",
-    "wind_gusts_10m",
-    "cloud_cover",
-    "sunshine_duration",
-    "weather_code",
-]
-
-SUM_VARS = {"precipitation", "rain", "snowfall", "sunshine_duration"}
 HORIZONS = (1, 2)
 
 
 def aggregate_day(day_data: pd.DataFrame, horizon: int) -> dict:
     """Agregamos las 24 horas del día objetivo igual que en producción."""
-    features = {}
-
+    renamed = pd.DataFrame({"local_hour": day_data["local_hour"]})
     for variable in FORECAST_VARS:
         column = f"{variable}_previous_day{horizon}"
-        if column not in day_data.columns:
-            continue
-        values = pd.to_numeric(day_data[column], errors="coerce")
-        if values.notna().sum() == 0:
-            continue
-
-        if variable in SUM_VARS:
-            value = values.sum()
-        elif variable == "wind_direction_10m":
-            radians = np.deg2rad(values.dropna())
-            value = np.degrees(
-                np.arctan2(np.sin(radians).mean(), np.cos(radians).mean())
-            ) % 360
-        else:
-            value = values.mean()
-
-        features[f"fc_{variable}_d{horizon}"] = float(value)
-
-    suffix = f"d{horizon}"
-    temperature = features.get(f"fc_temperature_2m_{suffix}")
-    humidity = features.get(f"fc_relative_humidity_2m_{suffix}")
-    wind_speed = features.get(f"fc_wind_speed_10m_{suffix}")
-    wind_direction = features.get(f"fc_wind_direction_10m_{suffix}")
-
-    if temperature is not None and humidity is not None:
-        features[f"fc_dew_point_{suffix}"] = temperature - ((100.0 - humidity) / 5.0)
-        features[f"fc_HDD_{suffix}"] = max(0.0, 15.0 - temperature)
-
-    if wind_speed is not None and wind_direction is not None:
-        radians = np.deg2rad(wind_direction)
-        features[f"fc_wind_u_{suffix}"] = float(-wind_speed * np.sin(radians))
-        features[f"fc_wind_v_{suffix}"] = float(-wind_speed * np.cos(radians))
-
-    return features
+        if column in day_data.columns:
+            renamed[variable] = day_data[column]
+    return aggregate_forecast_day_features(renamed, horizon)
 
 
 def download_chunk(start_date: date, end_date: date) -> list[dict]:
@@ -98,7 +54,6 @@ def download_chunk(start_date: date, end_date: date) -> list[dict]:
         "end_date": end_date.isoformat(),
         "timezone": TIMEZONE,
         "wind_speed_unit": "ms",
-        "models": "icon_seamless",
     }
     for attempt in range(5):
         try:
@@ -119,7 +74,9 @@ def download_chunk(start_date: date, end_date: date) -> list[dict]:
     if hourly.empty:
         return []
 
-    hourly["target_date"] = pd.to_datetime(hourly["time"]).dt.date
+    ts_local = pd.to_datetime(hourly["time"])
+    hourly["target_date"] = ts_local.dt.date
+    hourly["local_hour"] = ts_local.dt.hour
     records = []
     for target_date, day_data in hourly.groupby("target_date"):
         for horizon in HORIZONS:
@@ -197,8 +154,13 @@ def main():
             for record in chunk_records:
                 records[record_key(record)] = record
 
-    # Los snapshots ejecutados realmente tienen prioridad sobre la reconstrucción.
-    records.update(load_live_snapshots())
+    # Los snapshots reales tienen prioridad por clave sobre la reconstrucción,
+    # conservando las variables nuevas que la captura antigua no incluía.
+    for key, live_rec in load_live_snapshots().items():
+        if key in records:
+            merged_features = {**records[key]["features"], **live_rec["features"]}
+            live_rec["features"] = merged_features
+        records[key] = live_rec
     ordered = [records[key] for key in sorted(records)]
 
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)

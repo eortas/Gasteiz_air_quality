@@ -161,14 +161,22 @@ async def prevision_command(update: Update, context: ContextTypes.DEFAULT_TYPE) 
         await update.message.reply_text(msg) # Fallback sin markdown
             
     # Añadir el comentario pre-generado por LLM en un mensaje separado (sin Markdown estricto)
-    if "ICA_zbe_d1" in targs and "foresight" in targs["ICA_zbe_d1"]:
-        narrative = targs["ICA_zbe_d1"]["foresight"].get("narrative", "")
-        if narrative:
-            narrative_msg = f"💡 Análisis General:\n{narrative}"
-            try:
-                await update.message.reply_text(narrative_msg)
-            except Exception as e:
-                logger.error(f"Error enviando narrativa: {e}")
+    narrative = None
+    for key in ("NO2_zbe_d1", "ICA_zbe_d1"):
+        if key in targs and "foresight" in targs[key]:
+            raw_narrative = targs[key]["foresight"].get("narrative")
+            if isinstance(raw_narrative, dict):
+                narrative = raw_narrative.get("es") or raw_narrative.get("eu")
+            elif isinstance(raw_narrative, str):
+                narrative = raw_narrative
+            if narrative:
+                break
+    if narrative:
+        narrative_msg = f"💡 Análisis General:\n{narrative}"
+        try:
+            await update.message.reply_text(narrative_msg)
+        except Exception as e:
+            logger.error(f"Error enviando narrativa: {e}")
 
 # ---------------------------------------------------------------------------
 # Respuestas hardcodeadas (FAQ)
@@ -194,7 +202,7 @@ FAQ: list[tuple[list[str], str]] = [
         ["qué es la zbe", "que es la zbe", "zbe", "zona de bajas emisiones",
          "zona de baja emisión", "zona de baja emision"],
         "La *ZBE (Zona de Bajas Emisiones)* de Vitoria-Gasteiz es el área del centro urbano donde se restringen los vehículos más contaminantes. "
-        "Entró en vigor en 2022 y es una de las políticas ambientales más relevantes de la ciudad. "
+        "Entró en vigor en septiembre de 2025 y es una de las políticas ambientales más relevantes de la ciudad. "
         "Mi modelo de control sintético analiza su impacto real en NO₂, PM10 y PM2.5. 📊"
     ),
     (
@@ -317,7 +325,7 @@ async def chat_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
                 "Content-Type": "application/json"
             },
             json={
-                "model": "qwen/qwen3.6-27b",
+                "model": os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"),
                 "messages": [
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_msg}
@@ -329,6 +337,7 @@ async def chat_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
         )
         if response.status_code == 200:
             bot_reply = response.json()["choices"][0]["message"]["content"].strip()
+            bot_reply = re.sub(r"<think>.*?</think>", "", bot_reply, flags=re.DOTALL).strip()
         else:
             bot_reply = "Hubo un pequeño error procesando mi respuesta (API). Intenta de nuevo en unos minutos."
             logger.error(f"Groq API error: {response.text}")

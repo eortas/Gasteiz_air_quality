@@ -1,92 +1,90 @@
 """
-build_features.py  - v6
-==================
-Construye el dataset de entrenamiento para el modelo ML multioutput.
+build_features_v6.py
+====================
+Construimos el dataset diario de entrenamiento y predicción para Vitoria-Gasteiz.
 
-CAMBIOS v6 (hipótesis calderas / ZBE):
-  - Nueva variable HDD (Heating Degree Days, base 15C): captura demanda de
-    calefacción residencial, principal hipótesis para explicar el aumento de
-    NO2 dentro de la ZBE pese a reducción de tráfico.
-  - Variables derivadas: temp_range (amplitud térmica), dias_frio (HDD > 10),
-    demanda_acumulada_7d (suma HDD últimos 7 días).
-  - Features temporales ampliadas: es_invierno_estricto, es_verano,
-    es_domingo (para Prueba del Domingo).
-  - HDD entra explícitamente en las features del modelo (no se descarta
-    como raw target).
-
-Targets (predicción diaria, separados por grupo ZBE):
-  - NO2_zbe, PM10_zbe, PM2.5_zbe, ICA_zbe  -> media estaciones ZBE (dentro ZBE)
-  - NO2_out, PM10_out, PM2.5_out, ICA_out  -> media estaciones OUT (fuera ZBE)
-  -> targets: target_NO2_zbe_d1 ... target_ICA_out_d3
-
-Estaciones:
-  - PAUL, FUEROS      -> grupo ZBE (dentro de la Zona de Bajas Emisiones)
-  - LANDAZURI, HUETOS, ZUMABIDE, BEATO -> grupo OUT (fuera ZBE)
-
-Uso:
-    python build_features.py
-    python build_features.py --with-forecast
-    python build_features.py --csv
-    python build_features.py --days 180
+Incluye el corte operativo local (22:00 Europe/Madrid) para el día D, historia
+completa de 24 h para los rezagos y medias móviles (D-1 en adelante), señales
+intradía al cierre de las 22:00, control de calidad con fecha de inicio (since),
+agregados meteorológicos consistentes en m/s y pronósticos históricos reales.
 """
 
-import sys
 import json
-import warnings
-from pathlib import Path
-from datetime import datetime
-
-import pandas as pd
-import numpy as np
-import holidays
-
-# Importar constantes centralizadas (Fix auditoría #17)
 import sys
+import warnings
+from datetime import datetime
+from pathlib import Path
+
+import holidays
+import numpy as np
+import pandas as pd
+
 sys.path.insert(0, str(Path(__file__).parent.parent))
-from config import (ZBE_DATE, ZBE_STATIONS, OUT_STATIONS, CONTAMINANTS,
-                    HDD_BASE_TEMP, LATITUDE, LONGITUDE)
+from config import (  # noqa: E402
+    CONTAMINANTS,
+    CUTOFF_HOUR_LOCAL,
+    HDD_BASE_TEMP,
+    KMH_TO_MS,
+    LATITUDE,
+    LONGITUDE,
+    MIN_VALID_HOURS_DAY,
+    OUT_STATIONS,
+    TIMEZONE,
+    ZBE_DATE,
+    ZBE_STATIONS,
+    localize_madrid_to_utc,
+)
+from features.weather_forecast_features import circular_mean_deg  # noqa: E402
 
 warnings.filterwarnings("ignore")
 
-# -- RUTAS ----------------------------------
-ROOT_DIR      = Path(__file__).parent.parent.parent
-AIR_DIR       = ROOT_DIR / "data" / "raw" / "air"
-TRAFFIC_DIR   = ROOT_DIR / "data" / "raw" / "traffic"
-WEATHER_DIR   = ROOT_DIR / "data" / "raw" / "weather"
+ROOT_DIR = Path(__file__).parent.parent.parent
+AIR_DIR = ROOT_DIR / "data" / "raw" / "air"
+TRAFFIC_DIR = ROOT_DIR / "data" / "raw" / "traffic"
+WEATHER_DIR = ROOT_DIR / "data" / "raw" / "weather"
 PROCESSED_DIR = ROOT_DIR / "data" / "processed"
 PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
 AIR_CLEAN_PATH = PROCESSED_DIR / "air_clean_hourly.parquet"
 FORECAST_HISTORY_PATH = PROCESSED_DIR / "weather_forecast_history.jsonl"
 QC_PATH = ROOT_DIR / "models" / "station_qc.json"
 GV_PATH = PROCESSED_DIR / "gv_daily.csv"
-MIN_AIR_HOURS = 18
-CUTOFF_TIMEZONE = "Europe/Madrid"
 
-# -- CONFIG (importado de src/config.py + locales) --
-# ZBE_STATIONS, OUT_STATIONS, CONTAMINANTS, ZBE_DATE, HDD_BASE_TEMP,
-# LATITUDE, LONGITUDE -> importados de config.py
-TARGETS       = [f"{c}_{g}" for c in CONTAMINANTS for g in ["zbe", "out"]]
-HORIZON_DAYS  = 3
-LAG_DAYS      = [1, 2, 3, 7, 14, 30]
-ROLLING_WINS  = [3, 7, 14, 30]
+MIN_AIR_HOURS = MIN_VALID_HOURS_DAY
+CUTOFF_TIMEZONE = TIMEZONE
+
+TARGETS = [f"{c}_{g}" for c in CONTAMINANTS for g in ["zbe", "out"]]
+BASE_CONTAMINANTS = ["NO2", "PM10", "PM2.5"]
+HORIZON_DAYS = 3
+LAG_DAYS = [1, 2, 3, 7, 14, 30]
+ROLLING_WINS = [3, 7, 14, 30]
 
 FORECAST_VARS = [
     "temperature_2m", "precipitation", "rain", "snowfall",
     "wind_speed_10m", "wind_direction_10m", "wind_gusts_10m",
     "cloud_cover", "relative_humidity_2m", "boundary_layer_height",
     "weather_code", "sunshine_duration",
+    "pressure_msl", "vapour_pressure_deficit", "shortwave_radiation",
 ]
 
-# -- HELPERS ---------------------------------
+
 def log(msg=""):
     print(msg)
 
+
 def section(title):
-    log(); log("=" * 65); log(f"  {title}"); log("=" * 65)
+    log()
+    log("=" * 65)
+    log(f"  {title}")
+    log("=" * 65)
+
+
+def subsection(title):
+    log()
+    log(f"- {title} " + "-" * max(0, 58 - len(title)))
 
 
 def load_qc_config() -> tuple[set, dict]:
-    """Pares excluidos y flags con factor de corrección del QC."""
+    """Cargamos pares excluidos y factores de corrección del QC."""
     if not QC_PATH.exists():
         return set(), {}
     try:
@@ -96,34 +94,170 @@ def load_qc_config() -> tuple[set, dict]:
         log(f"  [WARN] No se pudo leer station_qc.json: {exc}")
         return set(), {}
 
-def subsection(title):
-    log(); log(f"- {title} " + "-" * max(0, 58 - len(title)))
 
-def load_csvs(directory: Path, pattern: str, ts_col: str) -> pd.DataFrame:
+def load_csvs(directory: Path, pattern: str, ts_col: str, dtype: dict | None = None) -> pd.DataFrame:
+    """Leemos y concatenamos CSVs ordenados cronológicamente en UTC."""
     files = sorted(directory.glob(pattern))
     if not files:
         log(f"  [WARN] Sin archivos '{pattern}' en {directory}")
         return pd.DataFrame(columns=[ts_col])
     frames = []
-    for f in files:
-        log(f"  Leyendo {f.name} ({f.stat().st_size/1024/1024:.1f} MB)...")
-        frames.append(pd.read_csv(f, low_memory=False))
+    for file_path in files:
+        log(f"  Leyendo {file_path.name} ({file_path.stat().st_size / 1024 / 1024:.1f} MB)...")
+        frames.append(pd.read_csv(file_path, dtype=dtype, low_memory=False))
     df = pd.concat(frames, ignore_index=True)
-    df[ts_col] = pd.to_datetime(df[ts_col], utc=True, format="mixed", errors="coerce")
+
+    # Normalizamos filas heredadas sin marca utc_v2 por si se ejecuta sin ingesta previa.
+    if "tz_schema" in df.columns:
+        legacy_mask = df["tz_schema"].fillna("") != "utc_v2"
+    elif ts_col in {"timestamp", "start_date"} and not df.empty:
+        legacy_mask = pd.Series(True, index=df.index)
+    else:
+        legacy_mask = pd.Series(False, index=df.index)
+
+    if legacy_mask.any() and ts_col in df.columns:
+        fixed = localize_madrid_to_utc(df.loc[legacy_mask, ts_col], strip_existing_tz=True)
+        parsed = pd.to_datetime(df[ts_col], utc=True, format="mixed", errors="coerce")
+        parsed.loc[legacy_mask] = fixed
+        df[ts_col] = parsed
+    else:
+        df[ts_col] = pd.to_datetime(df[ts_col], utc=True, format="mixed", errors="coerce")
+
     return df.dropna(subset=[ts_col]).sort_values(ts_col).reset_index(drop=True)
 
 
 def apply_local_cutoff(df: pd.DataFrame, ts_col: str, cutoff_hour: int | None) -> pd.DataFrame:
-    """Conserva solo observaciones anteriores a la hora local de corte."""
+    """Conservamos observaciones anteriores a la hora local de corte y anotamos su fecha civil."""
     local_time = df[ts_col].dt.tz_convert(CUTOFF_TIMEZONE)
-    df = df.copy()
-    df["date"] = local_time.dt.normalize().dt.tz_localize(None).dt.tz_localize("UTC")
+    result = df.copy()
+    result["date"] = local_time.dt.normalize().dt.tz_localize(None).dt.tz_localize("UTC")
+    result["local_hour"] = local_time.dt.hour
     if cutoff_hour is not None:
-        df = df[local_time.dt.hour < cutoff_hour].copy()
-    return df
+        result = result[result["local_hour"] < cutoff_hour].copy()
+    return result
 
 
-# -- 1. AIRE ---------------------------------
+def _get_spanish_pv_holidays(years: list[int]) -> holidays.HolidayBase | set:
+    """Devolvemos el calendario oficial de festivos de Vitoria-Gasteiz."""
+    try:
+        es_holidays = holidays.Spain(years=years, subdiv="PV")
+        for year in years:
+            es_holidays[f"{year}-04-28"] = "San Prudencio"
+            es_holidays[f"{year}-08-05"] = "Virgen Blanca"
+        return es_holidays
+    except Exception:
+        try:
+            return holidays.Spain(years=years)
+        except Exception:
+            return set()
+
+
+def _apply_qc_from_since(station_daily: pd.DataFrame) -> pd.DataFrame:
+    """Aplicamos la corrección QC solo desde la fecha `since` para no alterar el pasado."""
+    qc_excluded, qc_flags = load_qc_config()
+    if not qc_excluded:
+        return station_daily
+
+    station_daily = station_daily.copy()
+    station_daily["_qc_key"] = (
+        station_daily["estacion"]
+        + "_"
+        + station_daily["contaminante"].str.replace("PM2.5", "PM25", regex=False)
+    )
+    drop_mask = pd.Series(False, index=station_daily.index)
+    corrected = 0
+    dropped = 0
+    for key in qc_excluded:
+        info = qc_flags.get(key, {})
+        since_str = info.get("since")
+        since_ts = pd.Timestamp(since_str, tz="UTC") if since_str else ZBE_DATE
+        mask = (station_daily["_qc_key"] == key) & (station_daily["date"] >= since_ts)
+        factor = info.get("shift_factor")
+        if factor is not None and factor > 0:
+            station_daily.loc[mask, "valor"] = station_daily.loc[mask, "valor"] / float(factor)
+            corrected += int(mask.sum())
+        else:
+            drop_mask |= mask
+            dropped += int(mask.sum())
+
+    station_daily = station_daily[~drop_mask].drop(columns="_qc_key")
+    log(f"  QC estaciones  : {corrected} filas corregidas (desde since), {dropped} descartadas")
+    log(f"                   {', '.join(sorted(qc_excluded))}")
+    return station_daily
+
+
+def _compute_intraday_air_features(
+    df_hourly: pd.DataFrame, station_daily: pd.DataFrame, cutoff_hour: int
+) -> pd.DataFrame:
+    """Extraemos señales vespertinas y de pendiente intradía antes del corte de las 22:00."""
+    # Aplicamos el mismo QC multiplicativo desde `since` sobre las horas del contaminante.
+    qc_excluded, qc_flags = load_qc_config()
+    hourly = df_hourly[df_hourly["contaminante"].isin(BASE_CONTAMINANTS)].copy()
+    if qc_excluded:
+        hourly["_qc_key"] = (
+            hourly["estacion"]
+            + "_"
+            + hourly["contaminante"].str.replace("PM2.5", "PM25", regex=False)
+        )
+        for key in qc_excluded:
+            info = qc_flags.get(key, {})
+            since_str = info.get("since")
+            since_ts = pd.Timestamp(since_str, tz="UTC") if since_str else ZBE_DATE
+            mask = (hourly["_qc_key"] == key) & (hourly["date"] >= since_ts)
+            factor = info.get("shift_factor")
+            if factor is not None and factor > 0:
+                hourly.loc[mask, "valor"] = hourly.loc[mask, "valor"] / float(factor)
+            else:
+                hourly.loc[mask, "valor"] = np.nan
+
+    # Filtramos pares estación-día sin cobertura diaria mínima.
+    valid_pairs = station_daily.loc[
+        station_daily["valid_hours"] >= MIN_AIR_HOURS, ["date", "estacion", "contaminante"]
+    ]
+    hourly = hourly.merge(valid_pairs, on=["date", "estacion", "contaminante"], how="inner")
+
+    zone_map = {s: "zbe" for s in ZBE_STATIONS}
+    zone_map.update({s: "out" for s in OUT_STATIONS})
+    hourly["zone"] = hourly["estacion"].map(zone_map)
+    hourly = hourly.dropna(subset=["zone"])
+
+    evening_mask = hourly["local_hour"].isin([19, 20, 21])
+    late_mask = hourly["local_hour"].isin([18, 19, 20, 21])
+    midday_mask = hourly["local_hour"].isin([12, 13, 14, 15, 16])
+
+    evening_mean = (
+        hourly.loc[evening_mask]
+        .groupby(["date", "zone", "contaminante"])["valor"]
+        .mean()
+        .rename("evening_3h")
+    )
+    late_mean = (
+        hourly.loc[late_mask]
+        .groupby(["date", "zone", "contaminante"])["valor"]
+        .mean()
+    )
+    midday_mean = (
+        hourly.loc[midday_mask]
+        .groupby(["date", "zone", "contaminante"])["valor"]
+        .mean()
+    )
+    slope = (late_mean - midday_mean).rename("intraday_slope")
+
+    combined = pd.concat([evening_mean, slope], axis=1).reset_index()
+    combined["prefix"] = combined["contaminante"] + "_" + combined["zone"]
+
+    wide_ev = combined.pivot(index="date", columns="prefix", values="evening_3h")
+    wide_ev.columns = [f"{col}_evening_3h" for col in wide_ev.columns]
+
+    wide_sl = combined.pivot(index="date", columns="prefix", values="intraday_slope")
+    wide_sl.columns = [f"{col}_intraday_slope" for col in wide_sl.columns]
+
+    out = pd.concat([wide_ev, wide_sl], axis=1).reset_index()
+    out["date"] = pd.to_datetime(out["date"], utc=True)
+    return out
+
+
+# -- 1. AIRE ------------------------------------------------------------------
 def load_air_daily(cutoff_hour: int | None = None) -> pd.DataFrame:
     section("1. Calidad del aire -> media diaria por grupo ZBE / OUT")
 
@@ -134,69 +268,36 @@ def load_air_daily(cutoff_hour: int | None = None) -> pd.DataFrame:
     df = pd.read_parquet(AIR_CLEAN_PATH)
     df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True, errors="coerce")
     df = df.dropna(subset=["timestamp"])
+    df = df[df["contaminante"].isin(CONTAMINANTS)].copy()
     log(f"  Filas brutas    : {len(df):,}")
     log(f"  Estaciones      : {sorted(df['estacion'].unique())}")
 
-    # Kunak entrega instantes UTC; agregamos por día local de Vitoria.
     df = apply_local_cutoff(df, "timestamp", cutoff_hour)
     if cutoff_hour is not None:
         log(f"  Corte operativo: antes de las {cutoff_hour:02d}:00 locales")
     df["valid_hour"] = df.get("valid_hour", df["valor"].notna()).astype(bool)
 
-    # Primero media por estación. Así una estación con más lecturas no pesa más.
     station_daily = (
         df.groupby(["date", "estacion", "contaminante"])
         .agg(valor=("valor", "mean"), valid_hours=("valid_hour", "sum"))
         .reset_index()
     )
     station_daily.loc[station_daily["valid_hours"] < MIN_AIR_HOURS, "valor"] = np.nan
-
-    # QC: corregimos el sesgo multiplicativo de los pares con cambio de régimen
-    # (p. ej. PAUL PM10/PM25) y descartamos los que no tienen corrección (ICA).
-    # Así la media de zona no arrastra el artefacto pero mantiene dos estaciones
-    # cuando una tiene un hueco puntual.
-    qc_excluded, qc_flags = load_qc_config()
-    if qc_excluded:
-        station_daily["_qc_key"] = (
-            station_daily["estacion"] + "_"
-            + station_daily["contaminante"].str.replace("PM2.5", "PM25", regex=False)
-        )
-        drop_mask = pd.Series(False, index=station_daily.index)
-        corrected = 0
-        dropped = 0
-        for key in qc_excluded:
-            mask = station_daily["_qc_key"] == key
-            factor = qc_flags.get(key, {}).get("shift_factor")
-            if factor is not None and factor > 0:
-                station_daily.loc[mask, "valor"] = (
-                    station_daily.loc[mask, "valor"] / float(factor)
-                )
-                corrected += int(mask.sum())
-            else:
-                drop_mask |= mask
-                dropped += int(mask.sum())
-        station_daily = station_daily[~drop_mask].drop(columns="_qc_key")
-        log(f"  QC estaciones  : {corrected} filas corregidas, {dropped} descartadas")
-        log(f"                   {', '.join(sorted(qc_excluded))}")
+    station_daily = _apply_qc_from_since(station_daily)
 
     frames = []
-
-    df_zbe = station_daily[station_daily["estacion"].isin(ZBE_STATIONS)]
-    daily_zbe = (df_zbe.groupby(["date", "contaminante"])["valor"]
-                        .mean().unstack("contaminante").reset_index())
-    daily_zbe.columns = (["date"] +
-                         [f"{c}_zbe" for c in daily_zbe.columns[1:]])
-    frames.append(daily_zbe)
-
-    df_out = station_daily[station_daily["estacion"].isin(OUT_STATIONS)]
-    daily_out = (df_out.groupby(["date", "contaminante"])["valor"]
-                       .mean().unstack("contaminante").reset_index())
-    daily_out.columns = (["date"] +
-                         [f"{c}_out" for c in daily_out.columns[1:]])
-    frames.append(daily_out)
+    for zone, stations in (("zbe", ZBE_STATIONS), ("out", OUT_STATIONS)):
+        df_zone = station_daily[station_daily["estacion"].isin(stations)]
+        daily_zone = (
+            df_zone.groupby(["date", "contaminante"])["valor"]
+            .mean()
+            .unstack("contaminante")
+            .reset_index()
+        )
+        daily_zone.columns = ["date"] + [f"{c}_{zone}" for c in daily_zone.columns[1:]]
+        frames.append(daily_zone)
 
     daily = frames[0].merge(frames[1], on="date", how="outer")
-
     for t in TARGETS:
         if t not in daily.columns:
             log(f"  [WARN]  Target '{t}' no encontrado - rellenando con NaN")
@@ -204,490 +305,480 @@ def load_air_daily(cutoff_hour: int | None = None) -> pd.DataFrame:
 
     daily["date"] = pd.to_datetime(daily["date"], utc=True)
 
-    coverage = station_daily.assign(valid=station_daily["valid_hours"] >= MIN_AIR_HOURS)
+    # Contamos estaciones físicas distintas activas (>= 18 h en algún contaminante base).
+    valid_stations = station_daily[
+        station_daily["contaminante"].isin(BASE_CONTAMINANTS)
+        & (station_daily["valid_hours"] >= MIN_AIR_HOURS)
+    ]
     for group_name, stations in {"zbe": ZBE_STATIONS, "out": OUT_STATIONS}.items():
         group_coverage = (
-            coverage[coverage["estacion"].isin(stations)]
-            .groupby("date")["valid"].sum()
+            valid_stations[valid_stations["estacion"].isin(stations)]
+            .groupby("date")["estacion"]
+            .nunique()
             .rename(f"air_stations_valid_{group_name}")
             .reset_index()
         )
         daily = daily.merge(group_coverage, on="date", how="left")
+        daily[f"air_stations_valid_{group_name}"] = (
+            daily[f"air_stations_valid_{group_name}"].fillna(0).astype(float)
+        )
 
-    # Verificación pre/post ZBE
+    # Añadimos señales intradía al corte de las 22:00.
+    if cutoff_hour is not None:
+        intraday = _compute_intraday_air_features(df, station_daily, cutoff_hour)
+        daily = daily.merge(intraday, on="date", how="left")
+        for base in BASE_CONTAMINANTS:
+            for zone in ("zbe", "out"):
+                prefix = f"{base}_{zone}"
+                ev_col = f"{prefix}_evening_3h"
+                if ev_col in daily.columns and prefix in daily.columns:
+                    daily[f"{prefix}_evening_ratio"] = daily[ev_col] - daily[prefix]
+
     subsection("Verificación pre/post ZBE por grupo")
-    pre  = daily[daily["date"] <  ZBE_DATE]
+    pre = daily[daily["date"] < ZBE_DATE]
     post = daily[daily["date"] >= ZBE_DATE]
     log(f"  {'Contaminante':<15} {'pre':>10} {'post':>10} {'cambio':>8}")
-    log(f"  {'-'*15} {'-'*10} {'-'*10} {'-'*8}")
+    log(f"  {'-' * 15} {'-' * 10} {'-' * 10} {'-' * 8}")
     for cont in CONTAMINANTS:
         for grp in ["zbe", "out"]:
             col = f"{cont}_{grp}"
             if col in daily.columns:
-                pre_m  = pre[col].mean()
+                pre_m = pre[col].mean()
                 post_m = post[col].mean()
-                chg    = (post_m - pre_m) / pre_m * 100 if pre_m > 0 else 0
-                arrow  = "v" if chg < 0 else "^"
+                chg = (post_m - pre_m) / pre_m * 100 if pre_m > 0 else 0
+                arrow = "v" if chg < 0 else "^"
                 log(f"  {col:<15} {pre_m:>10.2f} {post_m:>10.2f} {chg:>+7.1f}% {arrow}")
 
     return daily.sort_values("date").reset_index(drop=True)
 
 
-# -- 2. TRÁFICO --------------------------------
+# -- 2. TRÁFICO ---------------------------------------------------------------
+def _load_zbe_traffic_sensors() -> set[str]:
+    """Identificamos sensores en torno al anillo central/ZBE a partir de sus coordenadas."""
+    sensors_path = TRAFFIC_DIR / "sensors.csv"
+    if not sensors_path.exists():
+        return set()
+    try:
+        sensors = pd.read_csv(sensors_path, dtype={"code": str})
+        lat = pd.to_numeric(sensors["lat"], errors="coerce")
+        lon = pd.to_numeric(sensors["lon"], errors="coerce")
+        # Radio aproximado de 1.1 km alrededor del centro de la ZBE (42.8487, -2.6701).
+        dlat = (lat - 42.8487) * 111.0
+        dlon = (lon - (-2.6701)) * 81.5
+        dist_km = np.sqrt(dlat ** 2 + dlon ** 2)
+        return set(sensors.loc[dist_km <= 1.1, "code"].astype(str))
+    except Exception:
+        return set()
+
+
 def load_traffic_daily(cutoff_hour: int | None = None) -> pd.DataFrame:
-    section("2. Tráfico -> agregado diario + proxy futuro")
+    section("2. Tráfico -> agregado diario + cobertura horaria")
 
-    df = load_csvs(TRAFFIC_DIR, "trafico_[0-9]*.csv", "start_date")
+    df = load_csvs(TRAFFIC_DIR, "trafico_[0-9]*.csv", "start_date", dtype={"code": str})
     df = apply_local_cutoff(df, "start_date", cutoff_hour)
+    df["code"] = df["code"].astype(str)
 
-    daily = df.groupby("date").agg(
-        traffic_volume   =("volume",    "sum"),
-        traffic_occupancy=("occupancy", "mean"),
-        traffic_load     =("load",      "mean"),
-        traffic_sensors  =("code",      "nunique"),
-    ).reset_index()
+    # Agregamos primero por hora global para medir la cobertura horaria real del día.
+    hourly_totals = (
+        df.groupby(["date", "local_hour"], as_index=False)
+        .agg(
+            hour_volume=("volume", "sum"),
+            hour_occupancy=("occupancy", "mean"),
+            hour_load=("load", "mean"),
+            hour_sensors=("code", "nunique"),
+        )
+    )
+    daily = (
+        hourly_totals.groupby("date", as_index=False)
+        .agg(
+            traffic_volume=("hour_volume", "sum"),
+            traffic_occupancy=("hour_occupancy", "mean"),
+            traffic_load=("hour_load", "mean"),
+            traffic_sensors=("hour_sensors", "mean"),
+            traffic_hours=("local_hour", "nunique"),
+        )
+    )
 
-    log(f"  Días con datos de tráfico: {len(daily):,}")
+    # Separamos el flujo medio por sensor y el entorno central ZBE.
+    zbe_codes = _load_zbe_traffic_sensors()
+    if zbe_codes:
+        zbe_df = df[df["code"].isin(zbe_codes)]
+        zbe_daily = (
+            zbe_df.groupby("date", as_index=False)
+            .agg(traffic_zbe_volume=("volume", "sum"), traffic_zbe_sensors=("code", "nunique"))
+        )
+        daily = daily.merge(zbe_daily, on="date", how="left")
+        daily["traffic_zbe_vol_per_sensor"] = (
+            daily["traffic_zbe_volume"] / daily["traffic_zbe_sensors"].replace(0, np.nan)
+        )
+        daily = daily.drop(columns=["traffic_zbe_volume", "traffic_zbe_sensors"])
+
+    daily["traffic_vol_per_sensor"] = (
+        daily["traffic_volume"] / daily["traffic_sensors"].replace(0, np.nan)
+    )
+
+    # Descartamos días parciales (< 18 h) como la hora residual de medianoche.
+    partial_mask = daily["traffic_hours"] < MIN_VALID_HOURS_DAY
+    if partial_mask.any():
+        log(f"  [QC] Tráfico: {int(partial_mask.sum())} días parciales (<{MIN_VALID_HOURS_DAY}h) anulados a NaN")
+        cols_to_null = [
+            c for c in daily.columns if c.startswith("traffic_") and c != "traffic_hours"
+        ]
+        daily.loc[partial_mask, cols_to_null] = np.nan
+
     daily["date"] = pd.to_datetime(daily["date"], utc=True)
-    daily["dow"]         = daily["date"].dt.dayofweek
-    daily["day_of_year"] = daily["date"].dt.dayofyear
-    daily["month"]       = daily["date"].dt.month
+    log(f"  Días con datos de tráfico válidos: {int((~partial_mask).sum()):,}")
+    return daily.sort_values("date").reset_index(drop=True)
 
-    subsection("Calculando proxy de tráfico futuro (DOW ± 15d + mes anterior) - solo datos pre-ZBE")
-    
-    # Filtrar solo el periodo pre-ZBE para calcular el tráfico esperado baseline
-    pre_zbe_daily = daily[daily["date"] < ZBE_DATE]
-    if pre_zbe_daily.empty:
-        pre_zbe_daily = daily # Fallback de seguridad
-        
+
+def add_expected_traffic_features(df: pd.DataFrame) -> pd.DataFrame:
+    """Calculamos el tráfico esperado futuro sobre el calendario continuo (sin huecos en día D)."""
+    subsection("Calculando proxy de tráfico futuro (pre-ZBE y ventana móvil 365d + festivos)")
+
+    work = df.sort_values("date").reset_index(drop=True)
+    full_dates = pd.date_range(
+        work["date"].min(),
+        work["date"].max() + pd.Timedelta(days=HORIZON_DAYS),
+        freq="D",
+        tz="UTC",
+    )
+    years = sorted({int(d.year) for d in full_dates})
+    es_holidays = _get_spanish_pv_holidays(years)
+    holiday_dates = {d.date() for d in full_dates if d.date() in es_holidays}
+
+    cal = pd.DataFrame({"date": full_dates})
+    cal["dow"] = cal["date"].dt.dayofweek
+    cal["is_holiday"] = cal["date"].dt.date.isin(holiday_dates)
+    # En días festivos proyectamos con perfil de domingo (dow=6).
+    cal["eff_dow"] = np.where(cal["is_holiday"], 6, cal["dow"])
+    cal["day_of_year"] = cal["date"].dt.dayofyear
+    cal["month"] = cal["date"].dt.month
+
+    traf_cols = ["date", "traffic_volume", "traffic_occupancy", "traffic_vol_per_sensor"]
+    traf_cols = [c for c in traf_cols if c in work.columns]
+    cal = cal.merge(work[traf_cols], on="date", how="left")
+
+    pre_zbe = cal[(cal["date"] < ZBE_DATE) & cal["traffic_volume"].notna()]
+    if pre_zbe.empty:
+        pre_zbe = cal[cal["traffic_volume"].notna()]
+
     traffic_lookup = {}
     for dow in range(7):
-        for doy in range(1, 366):
-            mask = (
-                (pre_zbe_daily["dow"] == dow) &
-                (((pre_zbe_daily["day_of_year"] - doy).abs() <= 15) |
-                 ((pre_zbe_daily["day_of_year"] - doy + 365).abs() <= 15) |
-                 ((pre_zbe_daily["day_of_year"] - doy - 365).abs() <= 15))
-            )
-            subset = pre_zbe_daily[mask]
+        for doy in range(1, 367):
+            doy_diff = (pre_zbe["day_of_year"] - doy).abs()
+            doy_diff = np.minimum(doy_diff, 365 - doy_diff)
+            subset = pre_zbe[(pre_zbe["eff_dow"] == dow) & (doy_diff <= 15)]
             if len(subset) > 0:
                 traffic_lookup[(dow, doy)] = {
-                    "volume":    subset["traffic_volume"].mean(),
-                    "occupancy": subset["traffic_occupancy"].mean(),
+                    "volume": float(subset["traffic_volume"].mean()),
+                    "occupancy": float(subset["traffic_occupancy"].mean()),
                 }
 
-    monthly_base = pre_zbe_daily.groupby("month").agg(
-        monthly_volume   =("traffic_volume",    "mean"),
+    monthly_base = pre_zbe.groupby("month").agg(
+        monthly_volume=("traffic_volume", "mean"),
         monthly_occupancy=("traffic_occupancy", "mean"),
     ).reset_index()
 
-    # Precalcular los valores esperados de tráfico para todas las fechas del dataset y horizontes futuros
-    start_date = daily["date"].min()
-    end_date = daily["date"].max() + pd.Timedelta(days=HORIZON_DAYS)
-    all_dates = pd.date_range(start=start_date, end=end_date, freq="D", tz="UTC")
-    
-    expected_traffic_by_date = {}
-    for dt in all_dates:
-        fdow = dt.dayofweek
-        fdoy = dt.dayofyear
-        fmon = dt.month
-        
-        lookup_val  = traffic_lookup.get((fdow, fdoy), {})
-        monthly_val = monthly_base[monthly_base["month"] == fmon]
-        
+    expected_by_date = {}
+    for _, row_c in cal.iterrows():
+        dt = row_c["date"]
+        lookup_val = traffic_lookup.get((int(row_c["eff_dow"]), int(row_c["day_of_year"])), {})
+        monthly_val = monthly_base[monthly_base["month"] == int(row_c["month"])]
         vol = lookup_val.get("volume", np.nan)
         occ = lookup_val.get("occupancy", np.nan)
-        
         if not monthly_val.empty:
-            m_vol = monthly_val["monthly_volume"].iloc[0]
-            m_occ = monthly_val["monthly_occupancy"].iloc[0]
+            m_vol = float(monthly_val["monthly_volume"].iloc[0])
+            m_occ = float(monthly_val["monthly_occupancy"].iloc[0])
             if not np.isnan(vol):
                 vol = 0.7 * vol + 0.3 * m_vol
                 occ = 0.7 * occ + 0.3 * m_occ
             else:
                 vol, occ = m_vol, m_occ
-        
-        expected_traffic_by_date[dt] = (vol, occ)
+        expected_by_date[dt] = (vol, occ)
 
-    # Asignar los valores proyectados para cada horizonte temporal de forma vectorizada
     for h in range(1, HORIZON_DAYS + 1):
-        future_dates = daily["date"] + pd.Timedelta(days=h)
-        daily[f"exp_traffic_volume_d{h}"] = future_dates.map(lambda d: expected_traffic_by_date.get(d, (np.nan, np.nan))[0])
-        daily[f"exp_traffic_occupancy_d{h}"] = future_dates.map(lambda d: expected_traffic_by_date.get(d, (np.nan, np.nan))[1])
+        future_dates = work["date"] + pd.Timedelta(days=h)
+        work[f"exp_traffic_volume_d{h}"] = future_dates.map(
+            lambda d: expected_by_date.get(d, (np.nan, np.nan))[0]
+        )
+        work[f"exp_traffic_occupancy_d{h}"] = future_dates.map(
+            lambda d: expected_by_date.get(d, (np.nan, np.nan))[1]
+        )
 
-    # Variante con ventana móvil de 365 días (sin fuga): feature adicional para
-    # que cada target elija entre el baseline pre-ZBE y el nivel reciente.
-    daily = daily.sort_values("date").reset_index(drop=True)
-    dates_v = daily["date"].reset_index(drop=True)
-    dow_v = daily["dow"].to_numpy()
-    doy_v = daily["day_of_year"].to_numpy()
-    volume_v = daily["traffic_volume"].to_numpy()
-    occupancy_v = daily["traffic_occupancy"].to_numpy()
-    n_rows = len(daily)
+    # Variante con ventana móvil de 365 días sin fuga, ajustada por festivos y sensores.
+    cal_dates = cal["date"]
+    eff_dow_v = cal["eff_dow"].to_numpy()
+    doy_v = cal["day_of_year"].to_numpy()
+    vol_v = cal["traffic_volume"].to_numpy(dtype=float)
+    occ_v = cal["traffic_occupancy"].to_numpy(dtype=float)
+    vps_v = (
+        cal["traffic_vol_per_sensor"].to_numpy(dtype=float)
+        if "traffic_vol_per_sensor" in cal.columns
+        else np.full(len(cal), np.nan)
+    )
+    date_to_idx = {d: i for i, d in enumerate(cal_dates)}
 
-    def recent_expected(idx: int, horizon: int):
-        target_date = dates_v.iloc[idx] + pd.Timedelta(days=horizon)
-        target_dow = target_date.dayofweek
-        target_doy = target_date.dayofyear
+    def recent_expected(source_date: pd.Timestamp, horizon: int) -> tuple[float, float, float]:
+        idx = date_to_idx[source_date]
+        target_date = source_date + pd.Timedelta(days=horizon)
+        t_idx = date_to_idx[target_date]
+        target_dow = int(eff_dow_v[t_idx])
+        target_doy = int(doy_v[t_idx])
         start = max(0, idx - 364)
-        window = slice(start, idx + 1)
-        w_dow = dow_v[window]
-        w_doy = doy_v[window]
-        w_volume = volume_v[window]
-        w_occupancy = occupancy_v[window]
+        sl = slice(start, idx + 1)
+        w_dow = eff_dow_v[sl]
+        w_doy = doy_v[sl]
+        w_vol = vol_v[sl]
+        w_occ = occ_v[sl]
+        w_vps = vps_v[sl]
+        valid = ~np.isnan(w_vol)
+        if not valid.any():
+            return float("nan"), float("nan"), float("nan")
         doy_diff = np.abs(w_doy - target_doy)
         doy_diff = np.minimum(doy_diff, 365 - doy_diff)
-        mask = (w_dow == target_dow) & (doy_diff <= 15)
+        mask = valid & (w_dow == target_dow) & (doy_diff <= 15)
         if mask.sum() >= 3:
-            return (float(np.nanmedian(w_volume[mask])),
-                    float(np.nanmedian(w_occupancy[mask])))
-        mask = w_dow == target_dow
+            return (
+                float(np.nanmedian(w_vol[mask])),
+                float(np.nanmedian(w_occ[mask])),
+                float(np.nanmedian(w_vps[mask])) if np.isfinite(w_vps[mask]).any() else float("nan"),
+            )
+        mask = valid & (w_dow == target_dow)
         if mask.sum() >= 2:
-            return (float(np.nanmedian(w_volume[mask])),
-                    float(np.nanmedian(w_occupancy[mask])))
-        return float(np.nanmedian(w_volume)), float(np.nanmedian(w_occupancy))
+            return (
+                float(np.nanmedian(w_vol[mask])),
+                float(np.nanmedian(w_occ[mask])),
+                float(np.nanmedian(w_vps[mask])) if np.isfinite(w_vps[mask]).any() else float("nan"),
+            )
+        return (
+            float(np.nanmedian(w_vol[valid])),
+            float(np.nanmedian(w_occ[valid])),
+            float(np.nanmedian(w_vps[valid])) if np.isfinite(w_vps[valid]).any() else float("nan"),
+        )
 
     for h in range(1, HORIZON_DAYS + 1):
-        recent = [recent_expected(i, h) for i in range(n_rows)]
-        daily[f"exp_traffic_recent_volume_d{h}"] = [value[0] for value in recent]
-        daily[f"exp_traffic_recent_occupancy_d{h}"] = [value[1] for value in recent]
+        recent = [recent_expected(d, h) for d in work["date"]]
+        work[f"exp_traffic_recent_volume_d{h}"] = [item[0] for item in recent]
+        work[f"exp_traffic_recent_occupancy_d{h}"] = [item[1] for item in recent]
+        work[f"exp_traffic_recent_vps_d{h}"] = [item[2] for item in recent]
 
-    import json
     lookup_serial = {f"{k[0]}_{k[1]}": v for k, v in traffic_lookup.items()}
     (PROCESSED_DIR / "traffic_lookup.json").write_text(
         json.dumps(lookup_serial), encoding="utf-8"
     )
-
-    daily = daily.drop(columns=["dow", "day_of_year", "month"])
-    return daily.sort_values("date").reset_index(drop=True)
+    return work
 
 
-# -- 3. METEOROLOGÍA -----------------------------
+# -- 3. METEOROLOGÍA ----------------------------------------------------------
 def _circular_mean_deg(x):
-    """Media circular para ángulos en grados (ej. dirección del viento)."""
-    return float(np.degrees(np.arctan2(
-        np.sin(np.radians(x)).mean(),
-        np.cos(np.radians(x)).mean()
-    )) % 360)
+    return circular_mean_deg(x)
 
 
 def load_weather_daily(cutoff_hour: int | None = None) -> pd.DataFrame:
-    section("3. Meteorología -> agregado diario + variables de demanda térmica")
+    section("3. Meteorología -> agregado diario (m/s) + variables térmicas e intradía")
 
     df = load_csvs(WEATHER_DIR, "weather_[0-9]*.csv", "timestamp")
+
+    # Garantizamos unidades en m/s incluso si un archivo antiguo aún conservaba km/h.
+    if "wind_unit" in df.columns:
+        kmh_mask = df["wind_unit"].fillna("") != "ms"
+    else:
+        kmh_mask = pd.Series(True, index=df.index) if not df.empty else pd.Series(dtype=bool)
+    if kmh_mask.any():
+        for wcol in ["wind_speed_10m", "wind_gusts_10m"]:
+            if wcol in df.columns:
+                df.loc[kmh_mask, wcol] = pd.to_numeric(df.loc[kmh_mask, wcol], errors="coerce") * KMH_TO_MS
+
     df = apply_local_cutoff(df, "timestamp", cutoff_hour)
 
     agg_dict = {}
     for col in FORECAST_VARS:
         if col in df.columns:
-            if col in ["precipitation", "rain", "snowfall", "sunshine_duration"]:
+            if col in ["precipitation", "rain", "snowfall", "sunshine_duration", "shortwave_radiation"]:
                 agg_dict[col] = "sum"
             elif col == "wind_direction_10m":
                 agg_dict[col] = _circular_mean_deg
             else:
                 agg_dict[col] = "mean"
 
-    # También necesitamos temp max y min para amplitud térmica
-    for extra in ["temperature_2m_max", "temperature_2m_min"]:
-        if extra in df.columns:
-            agg_dict[extra] = "max" if "max" in extra else "min"
-
     weather = df.groupby("date").agg(agg_dict).reset_index()
+    hours_count = df.groupby("date")["local_hour"].nunique().rename("weather_hours").reset_index()
+    weather = weather.merge(hours_count, on="date", how="left")
 
-    # - VARIABLES DE DEMANDA TÉRMICA (hipótesis calderas) ---------
-    # Si no vienen precalculadas las columnas daily_*, las calculamos nosotros
     if cutoff_hour is None and "daily_temperature_2m_max" in df.columns:
-        # Los CSV ya traen columnas daily_ precalculadas - usarlas directamente
-        daily_agg = (df.groupby("date")[
-            ["daily_temperature_2m_mean",
-             "daily_temperature_2m_max",
-             "daily_temperature_2m_min"]]
+        daily_agg = (
+            df.groupby("date")[
+                ["daily_temperature_2m_mean", "daily_temperature_2m_max", "daily_temperature_2m_min"]
+            ]
             .first()
             .reset_index()
             .rename(columns={
                 "daily_temperature_2m_mean": "temp_media_dia",
-                "daily_temperature_2m_max":  "temp_max_dia",
-                "daily_temperature_2m_min":  "temp_min_dia",
+                "daily_temperature_2m_max": "temp_max_dia",
+                "daily_temperature_2m_min": "temp_min_dia",
             })
         )
         weather = weather.merge(daily_agg, on="date", how="left")
-        temp_col = "temp_media_dia"
     else:
-        # Calcular desde temperatura horaria
-        temp_agg = df.groupby("date")["temperature_2m"].agg(
-            temp_media_dia="mean",
-            temp_max_dia="max",
-            temp_min_dia="min"
-        ).reset_index()
+        temp_agg = (
+            df.groupby("date")["temperature_2m"]
+            .agg(temp_media_dia="mean", temp_max_dia="max", temp_min_dia="min")
+            .reset_index()
+        )
         weather = weather.merge(temp_agg, on="date", how="left")
-        temp_col = "temp_media_dia"
 
-    # HDD: Heating Degree Days base 15C
-    # Cuanto más alto, más frío el día -> más calderas encendidas
-    weather["HDD"] = (HDD_BASE_TEMP - weather[temp_col]).clip(lower=0)
+    # Señales meteorológicas intradía de día D (< cutoff_hour): estancamiento y tarde-noche.
+    if "wind_speed_10m" in df.columns:
+        stag = (
+            df.assign(_stag=(pd.to_numeric(df["wind_speed_10m"], errors="coerce") < 1.5).astype(float))
+            .groupby("date")["_stag"]
+            .sum()
+            .rename("stagnation_hours")
+            .reset_index()
+        )
+        weather = weather.merge(stag, on="date", how="left")
 
-    # Amplitud térmica diaria (alta amplitud -> irradiación nocturna fuerte -> más frío)
+        ev_df = df[df["local_hour"].isin([18, 19, 20, 21])]
+        if not ev_df.empty:
+            ev_agg = ev_df.groupby("date", as_index=False).agg(
+                wind_evening=("wind_speed_10m", "mean"),
+                blh_evening=("boundary_layer_height", "mean"),
+            )
+            weather = weather.merge(ev_agg, on="date", how="left")
+
+    # Descartamos días parciales (< 18 h) para no fabricar temp_range=0 ni sunshine=0.
+    partial_mask = weather["weather_hours"] < MIN_VALID_HOURS_DAY
+    if partial_mask.any():
+        log(f"  [QC] Meteorología: {int(partial_mask.sum())} días parciales (<{MIN_VALID_HOURS_DAY}h) anulados a NaN")
+        cols_to_null = [c for c in weather.columns if c not in {"date", "weather_hours"}]
+        weather.loc[partial_mask, cols_to_null] = np.nan
+
+    weather["HDD"] = (HDD_BASE_TEMP - weather["temp_media_dia"]).clip(lower=0)
     weather["temp_range"] = weather["temp_max_dia"] - weather["temp_min_dia"]
+    weather["dia_muy_frio"] = np.where(weather["HDD"].notna(), (weather["HDD"] > 10).astype(float), np.nan)
 
-    # Flag día muy frío (HDD > 10 equivale a temp media < 5C)
-    weather["dia_muy_frio"] = (weather["HDD"] > 10).astype(int)
-
-    # Punto de rocío (Dew Point) aproximado
     if "relative_humidity_2m" in weather.columns:
-        weather["dew_point"] = weather[temp_col] - ((100.0 - weather["relative_humidity_2m"]) / 5.0)
+        weather["dew_point"] = weather["temp_media_dia"] - ((100.0 - weather["relative_humidity_2m"]) / 5.0)
     else:
         weather["dew_point"] = np.nan
 
-    # Índice de ventilación (Ventilation Index)
     if "boundary_layer_height" in weather.columns and "wind_speed_10m" in weather.columns:
         weather["ventilation_index"] = weather["boundary_layer_height"] * weather["wind_speed_10m"]
     else:
         weather["ventilation_index"] = np.nan
 
-    # Lluvia acumulada últimos 3 y 7 días (Scavenging Effect)
-    # Usamos shift(1) para no incluir el día actual (dato del futuro en predicción)
-    if "precipitation" in weather.columns:
-        weather["precipitation_acum_3d"] = weather["precipitation"].shift(1).rolling(3, min_periods=1).sum()
-        weather["precipitation_acum_7d"] = weather["precipitation"].shift(1).rolling(7, min_periods=1).sum()
-
-    # Demanda acumulada 7 días (representa carga térmica reciente del edificio)
-    # Se calculará como rolling en add_lags_and_rolling, aquí dejamos HDD base
-
-    if "boundary_layer_height" in weather.columns:
-        weather["boundary_layer_height"] = (
-            weather["boundary_layer_height"]
-            .interpolate(method="linear").bfill().ffill()
-        )
-
-    if "wind_speed_10m" in weather.columns:
+    if "wind_speed_10m" in weather.columns and "wind_direction_10m" in weather.columns:
         rad = np.deg2rad(weather["wind_direction_10m"])
         weather["wind_u"] = -weather["wind_speed_10m"] * np.sin(rad)
         weather["wind_v"] = -weather["wind_speed_10m"] * np.cos(rad)
 
     weather["date"] = pd.to_datetime(weather["date"], utc=True)
+    weather = weather.sort_values("date").reset_index(drop=True)
 
     log(f"  Días únicos: {len(weather):,}")
     log(f"  HDD medio global   : {weather['HDD'].mean():.2f}")
-    log(f"  HDD medio invierno : {weather[weather['date'].dt.month.isin([11,12,1,2])]['HDD'].mean():.2f}")
-    log(f"  Días muy fríos (HDD>10): {weather['dia_muy_frio'].sum()}")
+    log(f"  Viento medio (m/s) : {weather['wind_speed_10m'].mean():.2f}")
 
-    # - DIAGNÓSTICO HDD PRE vs POST ZBE ------------------
     subsection("Diagnóstico HDD: ¿fue el invierno post-ZBE más frío?")
-    pre_hdd  = weather[weather["date"] <  ZBE_DATE]["HDD"]
+    pre_hdd = weather[weather["date"] < ZBE_DATE]["HDD"]
     post_hdd = weather[weather["date"] >= ZBE_DATE]["HDD"]
     log(f"  HDD medio PRE-ZBE  : {pre_hdd.mean():.2f}")
     log(f"  HDD medio POST-ZBE : {post_hdd.mean():.2f}")
-    delta = post_hdd.mean() - pre_hdd.mean()
-    if delta > 0.5:
-        log(f"  [WARN]  Invierno post-ZBE MÁS FRÍO (+{delta:.2f} HDD) - puede enmascarar mejora NO2")
-    elif delta < -0.5:
-        log(f"  [OK] Invierno post-ZBE MÁS CÁLIDO ({delta:.2f} HDD) - si NO2 sube, es efecto estructural")
-    else:
-        log(f"  ~  Inviernos comparables (Delta={delta:+.2f} HDD) - comparación directa válida")
-
-    return weather.sort_values("date").reset_index(drop=True)
+    return weather
 
 
-# -- 4. PRONÓSTICO OPEN-METEO ------------------------
-def fetch_forecast() -> pd.DataFrame:
-    section("4. Descargando pronóstico Open-Meteo (7 días)")
-    try:
-        import requests
-    except ImportError:
-        log("  [WARN]  pip install requests - saltando pronóstico")
-        return pd.DataFrame()
-
-    url = "https://api.open-meteo.com/v1/forecast"
-    params = {
-        "latitude":      LATITUDE,
-        "longitude":     LONGITUDE,
-        "hourly":        ",".join([
-            "temperature_2m", "relative_humidity_2m", "precipitation",
-            "rain", "snowfall", "wind_speed_10m", "wind_direction_10m",
-            "wind_gusts_10m", "cloud_cover", "boundary_layer_height",
-            "sunshine_duration", "weather_code",
-        ]),
-        "forecast_days": 8,
-        "timezone":      "UTC",
-        "wind_speed_unit": "ms",
-    }
-
-    try:
-        r = requests.get(url, params=params, timeout=15)
-        r.raise_for_status()
-        data = r.json()
-    except Exception as e:
-        log(f"  [WARN]  Error en Open-Meteo: {e}")
-        return pd.DataFrame()
-
-    df = pd.DataFrame(data.get("hourly", {}))
-    df["timestamp"] = pd.to_datetime(df["time"], utc=True)
-    df["date"]      = df["timestamp"].dt.floor("D")
-
-    agg_dict = {}
-    for col in FORECAST_VARS:
-        if col in df.columns:
-            if col in ["precipitation", "rain", "snowfall", "sunshine_duration"]:
-                agg_dict[col] = "sum"
-            elif col == "wind_direction_10m":
-                agg_dict[col] = _circular_mean_deg
-            else:
-                agg_dict[col] = "mean"
-
-    daily_fc = df.groupby("date").agg(agg_dict).reset_index()
-    daily_fc["date"] = pd.to_datetime(daily_fc["date"], utc=True)
-
-    # HDD del pronóstico
-    daily_fc["HDD"] = (HDD_BASE_TEMP - daily_fc["temperature_2m"]).clip(lower=0)
-
-    # Punto de rocío del pronóstico
-    if "relative_humidity_2m" in daily_fc.columns:
-        daily_fc["dew_point"] = daily_fc["temperature_2m"] - ((100.0 - daily_fc["relative_humidity_2m"]) / 5.0)
-    else:
-        daily_fc["dew_point"] = np.nan
-
-    # Índice de ventilación del pronóstico
-    if "boundary_layer_height" in daily_fc.columns and "wind_speed_10m" in daily_fc.columns:
-        daily_fc["ventilation_index"] = daily_fc["boundary_layer_height"] * daily_fc["wind_speed_10m"]
-    else:
-        daily_fc["ventilation_index"] = np.nan
-
-    # Lluvia acumulada del pronóstico
-    if "precipitation" in daily_fc.columns:
-        daily_fc["precipitation_acum_3d"] = daily_fc["precipitation"].rolling(3, min_periods=1).sum()
-        daily_fc["precipitation_acum_7d"] = daily_fc["precipitation"].rolling(7, min_periods=1).sum()
-
-    if "wind_speed_10m" in daily_fc.columns:
-        rad = np.deg2rad(daily_fc["wind_direction_10m"])
-        daily_fc["wind_u"] = -daily_fc["wind_speed_10m"] * np.sin(rad)
-        daily_fc["wind_v"] = -daily_fc["wind_speed_10m"] * np.cos(rad)
-
-    today = pd.to_datetime(pd.Timestamp.now(tz="Europe/Madrid").date()).tz_localize("UTC")
-    fc_flat = {}
-    days_found = 0
-    for h in range(1, HORIZON_DAYS + 1):
-        target_date = today + pd.Timedelta(days=h)
-        row_fc = daily_fc[daily_fc["date"] == target_date]
-        if row_fc.empty:
-            continue
-        for col in row_fc.columns:
-            if col != "date":
-                fc_flat[f"fc_{col}_d{h}"] = row_fc[col].iloc[0]
-        days_found += 1
-
-    log(f"  Pronóstico descargado: {days_found} días - {len(fc_flat)} features")
-    return pd.DataFrame([fc_flat]) if fc_flat else pd.DataFrame()
-
-
-# -- 5. MERGE ---------------------------------
-def merge_daily(air, traffic, weather) -> pd.DataFrame:
-    section("5. Merge diario de las 3 fuentes")
+# -- 4. MERGE -----------------------------------------------------------------
+def merge_daily(air: pd.DataFrame, traffic: pd.DataFrame, weather: pd.DataFrame) -> pd.DataFrame:
+    section("5. Unificando datasets (calendario continuo)")
 
     for df_input in [air, traffic, weather]:
         df_input["date"] = pd.to_datetime(df_input["date"], utc=True)
 
-    # -- MERGE FINAL ------------------------------
-    section("5. Unificando datasets (outer join)")
-    df = (air
-          .merge(traffic, on="date", how="outer")
-          .merge(weather, on="date", how="outer"))
-          
-    # Colapsar filas duplicadas para la misma fecha (ej. diferencias microscópicas de merge)
+    df = (
+        air.merge(traffic, on="date", how="outer")
+        .merge(weather, on="date", how="outer")
+    )
     df = df.groupby("date", as_index=False).first().sort_values("date").reset_index(drop=True)
 
-    log(f"  Días tras merge: {len(df):,}")
+    # Reindexamos a calendario diario continuo para que todo lag y rolling sea exacto en días.
+    full_range = pd.date_range(df["date"].min(), df["date"].max(), freq="D", tz="UTC")
+    df = (
+        df.set_index("date")
+        .reindex(full_range)
+        .reset_index()
+        .rename(columns={"index": "date"})
+    )
+
+    log(f"  Días tras calendario continuo: {len(df):,}")
     log(f"  Rango: {df['date'].min().date()} -> {df['date'].max().date()}")
     return df.sort_values("date").reset_index(drop=True)
 
 
-# -- 6. FEATURES TEMPORALES --------------------------
+# -- 6. FEATURES TEMPORALES Y FESTIVOS ----------------------------------------
 def add_temporal_features(df: pd.DataFrame) -> pd.DataFrame:
-    section("6. Features temporales")
+    section("6. Features temporales y calendario de horizontes")
 
-    df["day_of_week"]  = df["date"].dt.dayofweek
-    df["month"]        = df["date"].dt.month
-    df["day_of_year"]  = df["date"].dt.dayofyear
+    df["day_of_week"] = df["date"].dt.dayofweek
+    df["month"] = df["date"].dt.month
+    df["day_of_year"] = df["date"].dt.dayofyear
     df["week_of_year"] = df["date"].dt.isocalendar().week.astype(int)
-    df["is_weekend"]   = (df["day_of_week"] >= 5).astype(int)
-    df["is_workday"]   = (df["day_of_week"] < 5).astype(int)
-    df["season"]       = df["month"].map({
-        12:1, 1:1, 2:1, 3:2, 4:2, 5:2, 6:3, 7:3, 8:3, 9:4, 10:4, 11:4
+    df["is_weekend"] = (df["day_of_week"] >= 5).astype(int)
+    df["is_workday"] = (df["day_of_week"] < 5).astype(int)
+    df["season"] = df["month"].map({
+        12: 1, 1: 1, 2: 1, 3: 2, 4: 2, 5: 2, 6: 3, 7: 3, 8: 3, 9: 4, 10: 4, 11: 4
     })
 
-    # Codificación cíclica
-    df["dow_sin"]   = np.sin(2 * np.pi * df["day_of_week"] / 7)
-    df["dow_cos"]   = np.cos(2 * np.pi * df["day_of_week"] / 7)
+    df["dow_sin"] = np.sin(2 * np.pi * df["day_of_week"] / 7)
+    df["dow_cos"] = np.cos(2 * np.pi * df["day_of_week"] / 7)
     df["month_sin"] = np.sin(2 * np.pi * df["month"] / 12)
     df["month_cos"] = np.cos(2 * np.pi * df["month"] / 12)
-    df["doy_sin"]   = np.sin(2 * np.pi * df["day_of_year"] / 365)
-    df["doy_cos"]   = np.cos(2 * np.pi * df["day_of_year"] / 365)
+    df["doy_sin"] = np.sin(2 * np.pi * df["day_of_year"] / 365.25)
+    df["doy_cos"] = np.cos(2 * np.pi * df["day_of_year"] / 365.25)
 
-    # Añadimos el calendario conocido de cada horizonte futuro.
+    years = sorted({int(y) for y in df["date"].dt.year.unique()} | {int(df["date"].dt.year.max()) + 1})
+    es_holidays = _get_spanish_pv_holidays(years)
+
+    df["is_post_zbe"] = (df["date"] >= ZBE_DATE).astype(int)
+    df["days_since_zbe"] = (df["date"] - ZBE_DATE).dt.days.clip(lower=0)
+    df["es_invierno_estricto"] = df["month"].isin([11, 12, 1, 2]).astype(int)
+    df["es_verano"] = df["month"].isin([6, 7, 8, 9]).astype(int)
+    df["es_domingo"] = (df["day_of_week"] == 6).astype(int)
+    df["domingo_invierno"] = (df["es_domingo"] & df["es_invierno_estricto"]).astype(int)
+    df["es_festivo"] = df["date"].dt.date.map(lambda d: 1 if d in es_holidays else 0)
+    df["festivo_invierno"] = (df["es_festivo"] & df["es_invierno_estricto"]).astype(int)
+
+    is_workday_today = (df["is_workday"] == 1) & (df["es_festivo"] == 0)
+
+    # Añadimos el calendario completo conocido de D+1, D+2 y D+3.
     for horizon in range(1, HORIZON_DAYS + 1):
         target_date = df["date"] + pd.Timedelta(days=horizon)
+        next_day = target_date + pd.Timedelta(days=1)
         prefix = f"d{horizon}"
-        df[f"{prefix}_day_of_week"] = target_date.dt.dayofweek
+
+        t_dow = target_date.dt.dayofweek
+        t_holiday = target_date.dt.date.map(lambda d: 1 if d in es_holidays else 0)
+        next_holiday = next_day.dt.date.map(lambda d: 1 if d in es_holidays else 0)
+        t_workday = (t_dow < 5) & (t_holiday == 0)
+        next_workday = (next_day.dt.dayofweek < 5) & (next_holiday == 0)
+
+        df[f"{prefix}_day_of_week"] = t_dow
         df[f"{prefix}_month"] = target_date.dt.month
         df[f"{prefix}_day_of_year"] = target_date.dt.dayofyear
-        df[f"{prefix}_is_weekend"] = (target_date.dt.dayofweek >= 5).astype(int)
-        df[f"{prefix}_dow_sin"] = np.sin(2 * np.pi * target_date.dt.dayofweek / 7)
-        df[f"{prefix}_dow_cos"] = np.cos(2 * np.pi * target_date.dt.dayofweek / 7)
+        df[f"{prefix}_is_weekend"] = (t_dow >= 5).astype(int)
+        df[f"{prefix}_es_festivo"] = t_holiday
+        df[f"{prefix}_es_vispera_festivo"] = (~next_workday & t_workday).astype(int)
+        df[f"{prefix}_workday_transition"] = t_workday.astype(int) - is_workday_today.astype(int)
+        df[f"{prefix}_dow_sin"] = np.sin(2 * np.pi * t_dow / 7)
+        df[f"{prefix}_dow_cos"] = np.cos(2 * np.pi * t_dow / 7)
         df[f"{prefix}_doy_sin"] = np.sin(2 * np.pi * target_date.dt.dayofyear / 365.25)
         df[f"{prefix}_doy_cos"] = np.cos(2 * np.pi * target_date.dt.dayofyear / 365.25)
 
-    # ZBE flags
-    df["is_post_zbe"]    = (df["date"] >= ZBE_DATE).astype(int)
-    df["days_since_zbe"] = (df["date"] - ZBE_DATE).dt.days.clip(lower=0)
-
-    # - NUEVAS: variables para análisis de calderas ------------
-    # Invierno estricto (nov-feb): máxima demanda de calefacción residencial
-    df["es_invierno_estricto"] = df["month"].isin([11, 12, 1, 2]).astype(int)
-
-    # Verano (jun-sep): calderas apagadas -> aísla efecto tráfico puro
-    # (útil cuando haya datos post-ZBE de verano, a partir de jun-2026)
-    df["es_verano"] = df["month"].isin([6, 7, 8, 9]).astype(int)
-
-    # Domingo: tráfico mínimo pero calderas encendidas igual
-    # Prueba del Domingo: si NO2 no baja los domingos post-ZBE en invierno
-    # -> el problema es estructural (calderas), no de tráfico puntual
-    df["es_domingo"] = (df["day_of_week"] == 6).astype(int)
-
-    # Interacción clave: domingo de invierno (tráfico mínimo + calderas máximo)
-    df["domingo_invierno"] = (df["es_domingo"] & df["es_invierno_estricto"]).astype(int)
-
-    # Ingesta de festivos (Vitoria-Gasteiz, Álava, País Vasco)
-    try:
-        years = sorted(df["date"].dt.year.unique())
-        es_holidays = holidays.Spain(years=years, subdiv="PV")
-        for y in years:
-            es_holidays[f"{y}-04-28"] = "San Prudencio"
-            es_holidays[f"{y}-08-05"] = "Virgen Blanca"
-        df["es_festivo"] = df["date"].dt.date.map(lambda d: 1 if d in es_holidays else 0)
-    except Exception as e:
-        log(f"  [WARN] Error cargando festivos de España/PV: {e}. Usando fallback nacional.")
-        try:
-            es_holidays = holidays.Spain(years=years)
-            df["es_festivo"] = df["date"].dt.date.map(lambda d: 1 if d in es_holidays else 0)
-        except Exception:
-            df["es_festivo"] = 0
-            
-    df["festivo_invierno"] = (df["es_festivo"] & df["es_invierno_estricto"]).astype(int)
-
-    log(f"  Features temporales base: dow, month, season, is_weekend, is_workday")
-    log(f"  Features ZBE: is_post_zbe, days_since_zbe")
-    log(f"  Features calderas: es_invierno_estricto, es_verano, es_domingo, domingo_invierno")
-    log(f"  Features festivos: es_festivo, festivo_invierno")
-    log(f"  Codificación cíclica: sin/cos para dow, month, doy")
     return df
 
 
-# -- 6b. FEATURES DE LA RED DEL GOBIERNO VASCO -------------------------------
-def add_gv_features(df: pd.DataFrame) -> pd.DataFrame:
-    """Añade lags/medias móviles de las estaciones del GV (sin usar el día D).
-
-    Solo se usan lags >= 1 día para que la feature esté disponible en el corte
-    de las 22:00 y no haya fuga de información.
-    """
+# -- 6b. FEATURES DE LA RED DEL GOBIERNO VASCO --------------------------------
+def add_gv_features(df: pd.DataFrame, include_station_details: bool = False) -> pd.DataFrame:
+    """Añadimos señales regionales del Gobierno Vasco con rezagos >= 1d (sin fuga al corte)."""
     if not GV_PATH.exists():
         log("  [WARN] gv_daily.csv no encontrado; se omiten features del GV.")
         return df
@@ -696,96 +787,138 @@ def add_gv_features(df: pd.DataFrame) -> pd.DataFrame:
     gv["date"] = pd.to_datetime(gv["date"], utc=True)
     gv = gv.dropna(subset=["date"])
 
-    series = []
-    for station, group in gv.groupby("station"):
-        group = group.set_index("date").sort_index()
-        for pollutant in ["no2", "pm10", "pm25"]:
-            if pollutant in group.columns:
-                series.append(
-                    group[pollutant].rename(f"gv_{station.lower()}_{pollutant}")
-                )
-    if not series:
-        log("  [WARN] gv_daily.csv sin columnas NO2/PM; se omiten features del GV.")
-        return df
-
-    wide = pd.concat(series, axis=1).sort_index()
-    features = pd.DataFrame(index=wide.index)
-    for column in wide.columns:
-        values = wide[column]
-        for lag in [1, 2, 3, 7]:
-            features[f"{column}_lag_{lag}d"] = values.shift(lag)
-        features[f"{column}_roll_mean_3d"] = (
-            values.shift(1).rolling(3, min_periods=2).mean()
-        )
-        features[f"{column}_roll_mean_7d"] = (
-            values.shift(1).rolling(7, min_periods=2).mean()
-        )
-        features[f"{column}_diff_1d"] = values.shift(1) - values.shift(2)
-
-    features = features.reset_index().rename(columns={"index": "date"})
-    df = df.merge(features, on="date", how="left")
-    log(
-        f"  GV features    : {len(features.columns) - 1} columnas "
-        f"({wide.columns.size} series × lags/rolling)"
+    # Medias regionales diarias de la red GV (3MARZO, HERRAN, AVGASTEIZ).
+    regional = (
+        gv.groupby("date")[["no2", "pm10", "pm25"]]
+        .mean()
+        .sort_index()
+        .asfreq("D")
     )
+    gv_feats = pd.DataFrame(index=regional.index)
+    for pollutant in ["no2", "pm10", "pm25"]:
+        series = regional[pollutant]
+        gv_feats[f"gv_regional_{pollutant}_lag_1d"] = series.shift(1)
+        gv_feats[f"gv_regional_{pollutant}_roll_mean_3d"] = (
+            series.shift(1).rolling(3, min_periods=2).mean()
+        )
+        gv_feats[f"gv_regional_{pollutant}_roll_mean_14d"] = (
+            series.shift(1).rolling(14, min_periods=5).mean()
+        )
+
+    if include_station_details:
+        series_list = []
+        for station, group in gv.groupby("station"):
+            group = group.set_index("date").sort_index().asfreq("D")
+            for pollutant in ["no2", "pm10", "pm25"]:
+                if pollutant in group.columns:
+                    series_list.append(group[pollutant].rename(f"gv_{station.lower()}_{pollutant}"))
+        if series_list:
+            wide = pd.concat(series_list, axis=1).sort_index()
+            for column in wide.columns:
+                values = wide[column]
+                for lag in [1, 2, 3, 7]:
+                    gv_feats[f"{column}_lag_{lag}d"] = values.shift(lag)
+                gv_feats[f"{column}_roll_mean_3d"] = values.shift(1).rolling(3, min_periods=2).mean()
+                gv_feats[f"{column}_roll_mean_7d"] = values.shift(1).rolling(7, min_periods=2).mean()
+                gv_feats[f"{column}_diff_1d"] = values.shift(1) - values.shift(2)
+
+    gv_feats = gv_feats.reset_index().rename(columns={"index": "date"})
+    df = df.merge(gv_feats, on="date", how="left")
+
+    # Ancla de deriva Kunak/GV sobre últimos 14 días cerrados (hasta D-1).
+    kunak_map = {"no2": "NO2_out", "pm10": "PM10_out", "pm25": "PM2.5_out"}
+    df = df.sort_values("date").reset_index(drop=True)
+    for gv_pol, kunak_col in kunak_map.items():
+        gv_roll_col = f"gv_regional_{gv_pol}_roll_mean_14d"
+        kunak_roll_col = f"{kunak_col}_roll_mean_14d"
+        if gv_roll_col in df.columns and kunak_roll_col in df.columns:
+            denom = df[gv_roll_col].where(df[gv_roll_col] > 1.0)
+            df[f"kunak_gv_ratio_{gv_pol}_14d"] = (df[kunak_roll_col] / denom).clip(0.2, 5.0)
+
+    log(f"  GV features    : {len(gv_feats.columns) - 1} columnas regionales")
     return df
 
 
-# -- 7. LAGS Y ROLLING ----------------------------
-def add_lags_and_rolling(df: pd.DataFrame) -> pd.DataFrame:
-    section("7. Lags y rolling stats diarios")
+# -- 7. LAGS Y ROLLING (sobre días cerrados de 24 h) --------------------------
+def add_lags_and_rolling(
+    df: pd.DataFrame,
+    full_day_air: pd.DataFrame | None = None,
+    full_day_traffic: pd.DataFrame | None = None,
+    full_day_weather: pd.DataFrame | None = None,
+) -> pd.DataFrame:
+    """Calculamos rezagos >= 1d y ventanas móviles con días de 24 h completas (sin fuga)."""
+    section("7. Lags y rolling stats diarios (días cerrados 24h)")
 
     df = df.set_index("date").sort_index()
+    full_index = df.index
+
+    def _source_series(source_df: pd.DataFrame | None, col: str) -> pd.Series:
+        if source_df is not None and col in source_df.columns:
+            s = (
+                source_df.drop_duplicates("date")
+                .set_index("date")[col]
+                .sort_index()
+                .reindex(full_index)
+            )
+            return s
+        return df[col]
 
     for target in TARGETS:
         if target not in df.columns:
             continue
+        hist = _source_series(full_day_air, target)
 
         for lag in LAG_DAYS:
-            df[f"{target}_lag_{lag}d"] = df[target].shift(lag)
+            df[f"{target}_lag_{lag}d"] = hist.shift(lag)
 
         for win in ROLLING_WINS:
-            df[f"{target}_roll_mean_{win}d"] = (df[target].shift(1)
-                                                 .rolling(win, min_periods=2).mean())
-            df[f"{target}_roll_std_{win}d"]  = (df[target].shift(1)
-                                                 .rolling(win, min_periods=2).std()
-                                                 .fillna(0))
-            df[f"{target}_roll_max_{win}d"]  = (df[target].shift(1)
-                                                 .rolling(win, min_periods=2).max())
+            shifted = hist.shift(1)
+            df[f"{target}_roll_mean_{win}d"] = shifted.rolling(win, min_periods=2).mean()
+            df[f"{target}_roll_std_{win}d"] = shifted.rolling(win, min_periods=2).std().fillna(0)
+            df[f"{target}_roll_max_{win}d"] = shifted.rolling(win, min_periods=2).max()
 
-        df[f"{target}_diff_7d"]  = df[target].shift(1) - df[target].shift(8)
-        df[f"{target}_diff_30d"] = df[target].shift(1) - df[target].shift(31)
+        df[f"{target}_diff_7d"] = hist.shift(1) - hist.shift(8)
+        df[f"{target}_diff_30d"] = hist.shift(1) - hist.shift(31)
+        log(f"  {target}: {len(LAG_DAYS)} lags + {len(ROLLING_WINS) * 3} rolling + 2 diffs")
 
-        log(f"  {target}: {len(LAG_DAYS)} lags + {len(ROLLING_WINS)*3} rolling + 2 diffs")
+    # Rezagos de tráfico sobre días completos de 24 h.
+    if "traffic_volume" in df.columns:
+        t_vol = _source_series(full_day_traffic, "traffic_volume")
+        t_occ = _source_series(full_day_traffic, "traffic_occupancy")
+        for lag in [1, 2, 7, 14]:
+            df[f"traffic_volume_lag_{lag}d"] = t_vol.shift(lag)
+            df[f"traffic_occupancy_lag_{lag}d"] = t_occ.shift(lag)
+        if "traffic_vol_per_sensor" in df.columns:
+            t_vps = _source_series(full_day_traffic, "traffic_vol_per_sensor")
+            for lag in [1, 7]:
+                df[f"traffic_vol_per_sensor_lag_{lag}d"] = t_vps.shift(lag)
 
-    # Lags de tráfico
-    for lag in [1, 2, 7, 14]:
-        df[f"traffic_volume_lag_{lag}d"]    = df["traffic_volume"].shift(lag)
-        df[f"traffic_occupancy_lag_{lag}d"] = df["traffic_occupancy"].shift(lag)
-
-    # - ROLLING DE HDD (demanda acumulada de calefacción) ---------
-    # Suma HDD últimos 7 y 14 días -> representa la carga térmica acumulada
-    # del edificio: si llevas 7 días fríos, las calderas llevan 7 días a tope
+    # Demanda térmica acumulada y lluvias pasadas hasta D-1 (24 h completas).
     if "HDD" in df.columns:
-        df["HDD_acum_7d"]  = df["HDD"].shift(1).rolling(7,  min_periods=2).sum()
-        df["HDD_acum_14d"] = df["HDD"].shift(1).rolling(14, min_periods=2).sum()
-        df["HDD_lag_1d"]   = df["HDD"].shift(1)
-        df["HDD_lag_7d"]   = df["HDD"].shift(7)
-        log(f"  HDD: rolling acumulado 7d y 14d + lags 1d y 7d")
+        hdd_hist = _source_series(full_day_weather, "HDD")
+        df["HDD_acum_7d"] = hdd_hist.shift(1).rolling(7, min_periods=2).sum()
+        df["HDD_acum_14d"] = hdd_hist.shift(1).rolling(14, min_periods=2).sum()
+        df["HDD_lag_1d"] = hdd_hist.shift(1)
+        df["HDD_lag_7d"] = hdd_hist.shift(7)
+        log("  HDD: rolling acumulado 7d y 14d + lags 1d y 7d")
+
+    if "precipitation" in df.columns:
+        pr_hist = _source_series(full_day_weather, "precipitation")
+        df["precipitation_acum_3d"] = pr_hist.shift(1).rolling(3, min_periods=1).sum()
+        df["precipitation_acum_7d"] = pr_hist.shift(1).rolling(7, min_periods=1).sum()
 
     return df.reset_index()
 
 
-# -- 8. TARGETS FUTUROS ----------------------------
-def add_targets(df: pd.DataFrame, full_day_air: pd.DataFrame = None) -> pd.DataFrame:
+# -- 8. TARGETS FUTUROS -------------------------------------------------------
+def add_targets(df: pd.DataFrame, full_day_air: pd.DataFrame | None = None) -> pd.DataFrame:
     section("8. Construyendo targets futuros")
 
     df = df.sort_values("date").copy()
-
     if full_day_air is not None:
         full_day_air = full_day_air.copy()
         full_day_air["date"] = pd.to_datetime(full_day_air["date"], utc=True)
-        full_day_air = full_day_air.set_index("date").sort_index()
+        full_day_air = full_day_air.drop_duplicates("date").set_index("date").sort_index()
 
     for target in TARGETS:
         if target not in df.columns:
@@ -800,26 +933,12 @@ def add_targets(df: pd.DataFrame, full_day_air: pd.DataFrame = None) -> pd.DataF
 
     target_cols = [c for c in df.columns if c.startswith("target_")]
     log(f"  Targets: {len(target_cols)} columnas")
-    log(f"  ({len(TARGETS)} series × {HORIZON_DAYS} días = {len(TARGETS)*HORIZON_DAYS})")
-
     return df.reset_index(drop=True)
 
 
-# -- 9. PRONÓSTICO COMO FEATURES -----------------------
-def add_forecast_features(df: pd.DataFrame, fc: pd.DataFrame) -> pd.DataFrame:
-    """
-    Añade features de pronóstico meteorológico SOLO con datos reales de Open-Meteo.
-
-    IMPORTANTE (Fix auditoría #1 - Data Leakage):
-    La versión anterior usaba shift(-h) para simular pronósticos con valores
-    reales futuros + ruido gaussiano. Esto era DATA LEAKAGE: el modelo veía
-    información del futuro durante el entrenamiento, inflando las métricas de CV.
-
-    Ahora:
-    - En el HISTÓRICO: usamos pronósticos archivados emitidos 24 horas antes.
-    - En PRODUCCIÓN: se inyecta el pronóstico real descargado a las 22:00.
-    Así el entrenamiento y la predicción usan información disponible en el corte.
-    """
+# -- 9. PRONÓSTICO COMO FEATURES ----------------------------------------------
+def add_forecast_features(df: pd.DataFrame) -> pd.DataFrame:
+    """Añadimos snapshots históricos de pronóstico emitidos antes de cada fecha objetivo."""
     section("9. Añadiendo snapshots históricos de pronóstico Open-Meteo")
     if not FORECAST_HISTORY_PATH.exists():
         log("  Sin snapshots todavía: se empezarán a guardar en la siguiente predicción")
@@ -829,95 +948,136 @@ def add_forecast_features(df: pd.DataFrame, fc: pd.DataFrame) -> pd.DataFrame:
     for line in FORECAST_HISTORY_PATH.read_text(encoding="utf-8").splitlines():
         try:
             record = json.loads(line)
-            target_date = pd.Timestamp(record["target_date"], tz="UTC")
+            target_date = pd.Timestamp(record["target_date"])
+            if target_date.tzinfo is None:
+                target_date = target_date.tz_localize("UTC")
+            else:
+                target_date = target_date.tz_convert("UTC")
             horizon = int(record.get("lead_days", 1))
             source_date = target_date - pd.Timedelta(days=horizon)
-            records.append({"date": source_date, **record["features"]})
+            generated_at = pd.Timestamp(record.get("generated_at", source_date.isoformat()))
+            if generated_at.tzinfo is None:
+                generated_at = generated_at.tz_localize("UTC")
+
+            # Rechazamos snapshots emitidos tras el inicio del día D+1 (evita reintentos tardíos).
+            first_target_local_start = pd.Timestamp(
+                (source_date + pd.Timedelta(days=1)).date().isoformat(), tz=CUTOFF_TIMEZONE
+            ).tz_convert("UTC")
+            if generated_at > first_target_local_start:
+                continue
+
+            is_live = 1 if record.get("source") != "open-meteo-previous-runs" else 0
+            records.append({
+                "date": source_date,
+                "_is_live": is_live,
+                "_generated_at": generated_at,
+                **record["features"],
+            })
         except (ValueError, KeyError, TypeError):
             continue
+
     if not records:
         log("  No hay snapshots válidos")
         return df
 
-    # Unimos en una sola fila los snapshots D+1 y D+2 emitidos en la misma fecha.
-    forecast_df = pd.DataFrame(records).groupby("date", as_index=False).first()
-    forecast_cols = [c for c in forecast_df.columns if c.startswith("fc_")]
-    df = df.merge(forecast_df[["date"] + forecast_cols], on="date", how="left")
-    log(f"  Snapshots disponibles: {len(forecast_df):,} días, {len(forecast_cols)} features")
+    raw_fc = pd.DataFrame(records).sort_values(["date", "_is_live", "_generated_at"])
+    # Combinamos D+1 y D+2 tomando el snapshot más completo/reciente válido para cada variable.
+    fc_cols = [c for c in raw_fc.columns if c.startswith("fc_")]
+    forecast_df = raw_fc.groupby("date", as_index=False)[fc_cols].last()
+    df = df.merge(forecast_df[["date"] + fc_cols], on="date", how="left")
+    log(f"  Snapshots disponibles: {len(forecast_df):,} días, {len(fc_cols)} features")
     return df
 
 
-# -- 10. ANÁLISIS PRUEBA DEL DOMINGO ---------------------
+def add_interaction_and_delta_features(df: pd.DataFrame) -> pd.DataFrame:
+    """Construimos deltas explícitos D+h vs D, reversión a la media y gradientes espaciales."""
+    subsection("Construyendo deltas D+h vs D, anomalías y lluvia acumulada prevista")
+    df = df.sort_values("date").reset_index(drop=True)
+
+    # Lluvia acumulada prevista consistente para D+1 y D+2.
+    if "precipitation" in df.columns:
+        p_d = pd.to_numeric(df["precipitation"], errors="coerce").fillna(0.0)
+        p_d1_hist = p_d.shift(1).fillna(0.0)
+        p_sum_5 = p_d.rolling(5, min_periods=1).sum()
+        p_sum_6 = p_d.rolling(6, min_periods=1).sum()
+
+        if "fc_precipitation_d1" in df.columns:
+            fc_p1 = pd.to_numeric(df["fc_precipitation_d1"], errors="coerce")
+            df["fc_precipitation_acum_3d_d1"] = fc_p1 + p_d + p_d1_hist
+            df["fc_precipitation_acum_7d_d1"] = fc_p1 + p_sum_6
+            if "fc_precipitation_d2" in df.columns:
+                fc_p2 = pd.to_numeric(df["fc_precipitation_d2"], errors="coerce")
+                df["fc_precipitation_acum_3d_d2"] = fc_p2 + fc_p1 + p_d
+                df["fc_precipitation_acum_7d_d2"] = fc_p2 + fc_p1 + p_sum_5
+
+    # Deltas meteorológicos y de tráfico respecto al día D.
+    delta_pairs = [
+        ("temperature_2m", "temp_media_dia", "temp_delta"),
+        ("HDD", "HDD", "HDD_delta"),
+        ("wind_speed_10m", "wind_speed_10m", "wind_delta"),
+        ("wind_gusts_10m", "wind_gusts_10m", "wind_gusts_delta"),
+        ("relative_humidity_2m", "relative_humidity_2m", "rh_delta"),
+        ("pressure_msl", "pressure_msl", "pressure_delta"),
+        ("sunshine_duration", "sunshine_duration", "sunshine_delta"),
+        ("stagnation_hours", "stagnation_hours", "stagnation_delta"),
+    ]
+    for h in (1, 2):
+        for fc_base, obs_col, out_name in delta_pairs:
+            fc_col = f"fc_{fc_base}_d{h}"
+            if fc_col in df.columns and obs_col in df.columns:
+                df[f"fc_{out_name}_d{h}"] = df[fc_col] - df[obs_col]
+
+        if f"exp_traffic_recent_vps_d{h}" in df.columns and "traffic_vol_per_sensor" in df.columns:
+            df[f"exp_traffic_delta_d{h}"] = (
+                df[f"exp_traffic_recent_vps_d{h}"] - df["traffic_vol_per_sensor"]
+            )
+
+    # Anomalías respecto a la media reciente y gradientes espaciales ZBE vs OUT.
+    for base in BASE_CONTAMINANTS:
+        zbe_col = f"{base}_zbe"
+        out_col = f"{base}_out"
+        if zbe_col in df.columns and out_col in df.columns:
+            df[f"{base}_spatial_grad"] = df[zbe_col] - df[out_col]
+        for zone in ("zbe", "out"):
+            col = f"{base}_{zone}"
+            if col in df.columns and f"{col}_roll_mean_7d" in df.columns:
+                df[f"{col}_anomaly_7d"] = df[col] - df[f"{col}_roll_mean_7d"]
+            if col in df.columns and f"{col}_lag_1d" in df.columns:
+                df[f"{col}_momentum_1d"] = df[col] - df[f"{col}_lag_1d"]
+
+    return df
+
+
+# -- 10. ANÁLISIS PRUEBA DEL DOMINGO ------------------------------------------
 def prueba_del_domingo(df: pd.DataFrame) -> None:
-    """
-    Diagnóstico inline: compara NO2_zbe los domingos de invierno
-    pre vs post ZBE. Si NO2 no baja, el problema son las calderas.
-    """
+    """Comparativa diagnóstica de NO2_zbe los domingos de invierno pre vs post ZBE."""
     section("10b. DIAGNÓSTICO - Prueba del Domingo (calderas vs tráfico)")
-
     if "NO2_zbe" not in df.columns:
-        log("  [WARN]  NO2_zbe no disponible")
         return
-
-    df["date_ts"] = pd.to_datetime(df["date"], utc=True)
-    inv = df[df["date_ts"].dt.month.isin([11, 12, 1, 2])].copy()
-    inv_dom = inv[inv["date_ts"].dt.dayofweek == 6]
-
-    pre_dom  = inv_dom[inv_dom["date_ts"] <  ZBE_DATE]["NO2_zbe"]
-    post_dom = inv_dom[inv_dom["date_ts"] >= ZBE_DATE]["NO2_zbe"]
-
+    date_ts = pd.to_datetime(df["date"], utc=True)
+    inv_dom = df[date_ts.dt.month.isin([11, 12, 1, 2]) & (date_ts.dt.dayofweek == 6)]
+    pre_dom = inv_dom.loc[date_ts.loc[inv_dom.index] < ZBE_DATE, "NO2_zbe"]
+    post_dom = inv_dom.loc[date_ts.loc[inv_dom.index] >= ZBE_DATE, "NO2_zbe"]
     if pre_dom.empty or post_dom.empty:
         log("  [WARN]  Datos insuficientes para la Prueba del Domingo")
         return
-
     delta = post_dom.mean() - pre_dom.mean()
-    pct   = delta / pre_dom.mean() * 100
-
+    pct = delta / pre_dom.mean() * 100
     log(f"  Domingos de invierno PRE-ZBE  (n={len(pre_dom)}): NO2_zbe = {pre_dom.mean():.2f} ug/m3")
     log(f"  Domingos de invierno POST-ZBE (n={len(post_dom)}): NO2_zbe = {post_dom.mean():.2f} ug/m3")
     log(f"  Delta = {delta:+.2f} ug/m3  ({pct:+.1f}%)")
 
-    if pct > 5:
-        log(f"  [HOME] RESULTADO: NO2 SUBE los domingos de invierno post-ZBE.")
-        log(f"     -> Evidencia de que las CALDERAS son la fuente dominante.")
-        log(f"     -> La ZBE puede estar funcionando contra el tráfico, pero")
-        log(f"       el efecto queda enmascarado por la combustión residencial.")
-    elif pct < -5:
-        log(f"  [CAR] RESULTADO: NO2 BAJA los domingos de invierno post-ZBE.")
-        log(f"     -> La ZBE tiene efecto incluso en días de tráfico mínimo.")
-        log(f"     -> Posible mejora en calderas o cambio de combustible.")
-    else:
-        log(f"  ~  RESULTADO: Sin cambio significativo - datos insuficientes")
-        log(f"     o efectos contrapuestos que se anulan.")
 
-    # También: días muy fríos (HDD > 10)
-    if "HDD" in df.columns:
-        log(f"")
-        frio = df[df["HDD"] > 10].copy()
-        frio["date_ts"] = pd.to_datetime(frio["date"], utc=True)
-        pre_frio  = frio[frio["date_ts"] <  ZBE_DATE]["NO2_zbe"]
-        post_frio = frio[frio["date_ts"] >= ZBE_DATE]["NO2_zbe"]
-        if not pre_frio.empty and not post_frio.empty:
-            delta_f = post_frio.mean() - pre_frio.mean()
-            pct_f   = delta_f / pre_frio.mean() * 100
-            log(f"  Días muy fríos (HDD>10) PRE-ZBE  (n={len(pre_frio)}): {pre_frio.mean():.2f} ug/m3")
-            log(f"  Días muy fríos (HDD>10) POST-ZBE (n={len(post_frio)}): {post_frio.mean():.2f} ug/m3")
-            log(f"  Delta días fríos = {delta_f:+.2f} ug/m3  ({pct_f:+.1f}%)")
-
-
-# -- 11. LIMPIAR Y GUARDAR --------------------------
+# -- 11. LIMPIAR Y GUARDAR ----------------------------------------------------
 def clean_and_save(df: pd.DataFrame, save_csv: bool = False) -> pd.DataFrame:
     section("11. Limpieza final y guardado")
 
-    # Columnas raw que NO deben ir como features
-    # Incluye los targets brutos, pero NO HDD (que sí es feature)
     raw_cols = TARGETS
-
-    target_cols  = [c for c in df.columns if c.startswith("target_")]
-    feature_cols = [c for c in df.columns
-                    if not c.startswith("target_")
-                    and c != "date"
-                    and c not in raw_cols]
+    target_cols = [c for c in df.columns if c.startswith("target_")]
+    feature_cols = [
+        c for c in df.columns
+        if not c.startswith("target_") and c != "date" and c not in raw_cols
+    ]
 
     before = len(df)
     df = df.dropna(subset=target_cols, how="all")
@@ -934,117 +1094,92 @@ def clean_and_save(df: pd.DataFrame, save_csv: bool = False) -> pd.DataFrame:
     log(f"  Targets salida     : {len(target_cols)}")
     log(f"  Rango              : {df['date'].min().date()} -> {df['date'].max().date()}")
 
-    # Verificar que HDD está en features
-    hdd_feats = [c for c in feature_cols if "HDD" in c or "hdd" in c.lower()]
-    log(f"  Features HDD/calderas: {hdd_feats}")
-
     out = PROCESSED_DIR / "features_daily.parquet"
     df.to_parquet(out, index=False)
-    log(f"\n  [OK] {out}  ({out.stat().st_size/1024/1024:.1f} MB)")
+    log(f"\n  [OK] {out}  ({out.stat().st_size / 1024 / 1024:.1f} MB)")
 
     if save_csv:
         out_csv = PROCESSED_DIR / "features_daily.csv"
         df.to_csv(out_csv, index=False)
         log(f"  [OK] {out_csv}")
 
-    # Split temporal
-    n = len(df)
-    t_end = int(n * 0.70)
-    v_end = int(n * 0.85)
-    log(f"\n- SPLIT TEMPORAL SUGERIDO ---------------")
-    log(f"  Train (70%): {df['date'].iloc[0].date()} -> {df['date'].iloc[t_end].date()}  ({t_end} días)")
-    log(f"  Val   (15%): {df['date'].iloc[t_end].date()} -> {df['date'].iloc[v_end].date()}  ({v_end-t_end} días)")
-    log(f"  Test  (15%): {df['date'].iloc[v_end].date()} -> {df['date'].iloc[-1].date()}  ({n-v_end} días)")
-
-    # Stats targets d1
-    log(f"\n- ESTADÍSTICAS TARGETS (d1) ---------------")
-    for t in TARGETS:
-        col = f"target_{t}_d1"
-        if col in df.columns:
-            s = df[col].describe()
-            log(f"  {t:<12}: mean={s['mean']:.2f}  std={s['std']:.2f}  "
-                f"min={s['min']:.2f}  max={s['max']:.2f}")
-
-    log(f"\n- SIGUIENTE PASO --------------------")
-    log(f"  python train_model.py")
-    log(f"  HDD y variables de calderas incluidas - espera ver HDD en Top 10")
-    log(f"  Feature Importance para NO2_zbe_d1")
-
     return df
 
 
-# -- MAIN -----------------------------------
 def main():
-    save_csv      = "--csv"           in sys.argv
-    with_forecast = "--with-forecast" in sys.argv
-    days_arg      = next((a for a in sys.argv if "--days" in a), None)
-    cutoff_arg    = next((sys.argv[i + 1] for i, arg in enumerate(sys.argv)
-                          if arg == "--cutoff-hour" and i + 1 < len(sys.argv)), None)
-    cutoff_hour   = int(cutoff_arg) if cutoff_arg else None
+    save_csv = "--csv" in sys.argv
+    days_arg = next((a for a in sys.argv if "--days" in a), None)
+    cutoff_arg = next(
+        (sys.argv[i + 1] for i, arg in enumerate(sys.argv) if arg == "--cutoff-hour" and i + 1 < len(sys.argv)),
+        None,
+    )
+    cutoff_hour = int(cutoff_arg) if cutoff_arg else None
     if cutoff_hour is not None and not 1 <= cutoff_hour <= 23:
         raise ValueError("--cutoff-hour debe estar entre 1 y 23")
 
     log("=" * 65)
-    log("  BUILD FEATURES v6 - Vitoria Air Quality (ZBE + Calderas)")
+    log("  BUILD FEATURES v6 - Vitoria Air Quality")
     log(f"  {datetime.now().strftime('%Y-%m-%d %H:%M')}")
-    log(f"  Grupo ZBE : {ZBE_STATIONS}")
-    log(f"  Grupo OUT : {OUT_STATIONS}")
-    log(f"  Targets   : {len(TARGETS)} series × {HORIZON_DAYS} días = {len(TARGETS)*HORIZON_DAYS} targets")
-    log(f"  NUEVO v6  : HDD (Heating Degree Days) + variables de calderas")
     log("=" * 65)
 
-    air     = load_air_daily(cutoff_hour)
-    full_day_air = load_air_daily(None) if cutoff_hour is not None else air.copy()
+    air = load_air_daily(cutoff_hour)
     traffic = load_traffic_daily(cutoff_hour)
     weather = load_weather_daily(cutoff_hour)
 
+    if cutoff_hour is not None:
+        full_day_air = load_air_daily(None)
+        full_day_traffic = load_traffic_daily(None)
+        full_day_weather = load_weather_daily(None)
+    else:
+        full_day_air = air.copy()
+        full_day_traffic = traffic.copy()
+        full_day_weather = weather.copy()
+
     if days_arg:
-        n_days = int(''.join(filter(str.isdigit, days_arg.split("days")[-1])) or
-                     sys.argv[sys.argv.index(days_arg)+1])
+        n_days = int(
+            "".join(filter(str.isdigit, days_arg.split("days")[-1]))
+            or sys.argv[sys.argv.index(days_arg) + 1]
+        )
         cutoff = pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=n_days)
-        air     = air[air["date"]         >= cutoff]
+        air = air[air["date"] >= cutoff]
         traffic = traffic[traffic["date"] >= cutoff]
         weather = weather[weather["date"] >= cutoff]
-        log(f"\n  ⚡ Modo rápido: últimos {n_days} días")
+        log(f"\n  Modo rápido: últimos {n_days} días")
 
     df = merge_daily(air, traffic, weather)
-    if "--gv-features" in sys.argv:
-        df = add_gv_features(df)
+    df = add_expected_traffic_features(df)
     df = add_temporal_features(df)
-    df = add_lags_and_rolling(df)
+    df = add_lags_and_rolling(
+        df,
+        full_day_air=full_day_air,
+        full_day_traffic=full_day_traffic,
+        full_day_weather=full_day_weather,
+    )
+    df = add_gv_features(df, include_station_details="--gv-features" in sys.argv)
     df = add_targets(df, full_day_air=full_day_air)
+    df = add_forecast_features(df)
+    df = add_interaction_and_delta_features(df)
 
-    fc = fetch_forecast() if with_forecast else pd.DataFrame()
-    df = add_forecast_features(df, fc)
-
-    # Diagnóstico inline antes de guardar
     prueba_del_domingo(df)
 
-    # - Guardar dataframe completo para predicción y dashboard (ANTES del target-drop) ---
-    # Contiene todas las filas hasta HOY completas, incluso si sus targets de mañana/pasado
-    # son NaN (y por tanto serán borradas del set de entrenamiento).
     pred_feature_cols = [c for c in df.columns if not c.startswith("target_")]
     df_latest = df[pred_feature_cols].copy()
     pred_full_path = PROCESSED_DIR / "features_latest.parquet"
     df_latest.to_parquet(pred_full_path, index=False)
-    log(f"  -> features_latest.parquet: {len(df_latest)} filas (para predecir mañana y backtest)")
+    log(f"  -> features_latest.parquet: {len(df_latest)} filas")
 
-    df = clean_and_save(df, save_csv=save_csv)
+    clean_and_save(df, save_csv=save_csv)
 
     contract = {
         "cutoff_hour_local": cutoff_hour,
         "timezone": CUTOFF_TIMEZONE,
         "feature_window": "local_day_before_cutoff",
         "target_window": "full_local_day",
+        "wind_unit": "ms",
+        "min_valid_hours_day": MIN_VALID_HOURS_DAY,
+        "schema_version": 2,
     }
     (PROCESSED_DIR / "feature_contract.json").write_text(json.dumps(contract, indent=2), encoding="utf-8")
-
-    log()
-    log("=" * 65)
-    log("  [OK] DATASET v6 LISTO - siguiente paso: python train_model.py")
-    log("  [CHART] Comprueba Feature Importance de HDD en NO2_zbe_d1")
-    log("  [HOME] Si HDD entra en Top 5 -> hipótesis calderas confirmada")
-    log("=" * 65)
 
 
 if __name__ == "__main__":

@@ -1,9 +1,8 @@
-"""Entrena los modelos operativos D+1 y D+2 con validación temporal."""
+"""Entrenamos los modelos operativos D+1 y D+2 con validación temporal estricta."""
 
 import argparse
 import hashlib
 import json
-import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -12,13 +11,16 @@ import joblib
 import numpy as np
 import pandas as pd
 from lightgbm import LGBMRegressor
+from scipy.optimize import minimize
 from sklearn.ensemble import ExtraTreesRegressor
-from sklearn.linear_model import Ridge
+from sklearn.linear_model import RidgeCV
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import RobustScaler
 
-
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT_DIR / "src"))
+from config import CUTOFF_HOUR_LOCAL  # noqa: E402
+
 PROCESSED_DIR = ROOT_DIR / "data" / "processed"
 MODELS_DIR = ROOT_DIR / "models"
 DATASET_PATH = PROCESSED_DIR / "features_daily.parquet"
@@ -43,14 +45,21 @@ TARGET_CALENDAR = {
     for horizon in HORIZONS
     for name in [
         "day_of_week", "month", "day_of_year", "is_weekend",
+        "es_festivo", "es_vispera_festivo", "workday_transition",
         "dow_sin", "dow_cos", "doy_sin", "doy_cos",
     ]
 }
 WEATHER_TERMS = (
     "temperature", "precipitation", "rain", "snowfall", "wind_",
-    "humidity", "cloud", "sunshine", "boundary", "weather_code",
-    "dew_point", "ventilation", "pressure", "HDD", "temp_",
+    "humidity", "cloud", "sunshine", "boundary", "pressure",
+    "vapour_pressure", "shortwave_radiation", "dew_point",
+    "ventilation", "HDD", "temp_", "stagnation_", "blh_",
 )
+EXCLUDED_EXACT = {
+    "traffic_sensors",
+    "traffic_hours",
+    "weather_hours",
+}
 
 FINAL_TEST_FRACTION = 0.15
 MIN_TEST_DAYS = 90
@@ -61,11 +70,15 @@ MIN_CV_SKILL = 0.03
 MIN_TEST_SKILL = 0.00
 MIN_TEST_COVERAGE = 0.85
 INTERVAL_CALIBRATION_QUANTILE = 0.95
+INTERVAL_SIDE_QUANTILE = 0.95
+COLLINEARITY_THRESHOLD = 0.985
 RANDOM_STATE = 42
+
 FEATURE_LIMIT = 0
-USE_SHRINKAGE = False
-USE_GV = False
-GV_MODE = "off"
+USE_SHRINKAGE = True
+USE_GV = True
+GV_MODE = "regional"
+REPORT_LINES: list[str] = []
 
 
 def log(message=""):
@@ -73,7 +86,7 @@ def log(message=""):
     REPORT_LINES.append(str(message))
 
 
-def file_sha256(path):
+def file_sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as file:
         for chunk in iter(lambda: file.read(1024 * 1024), b""):
@@ -81,22 +94,22 @@ def file_sha256(path):
     return digest.hexdigest()
 
 
-def rmse(actual, prediction):
+def rmse(actual, prediction) -> float:
     return float(np.sqrt(np.mean((np.asarray(actual) - np.asarray(prediction)) ** 2)))
 
 
-def mae(actual, prediction):
+def mae(actual, prediction) -> float:
     return float(np.mean(np.abs(np.asarray(actual) - np.asarray(prediction))))
 
 
-def r2(actual, prediction):
+def r2(actual, prediction) -> float:
     actual = np.asarray(actual)
     prediction = np.asarray(prediction)
     denominator = np.sum((actual - actual.mean()) ** 2)
     return float(1 - np.sum((actual - prediction) ** 2) / denominator) if denominator else 0.0
 
 
-def mape(actual, prediction):
+def mape(actual, prediction) -> float:
     actual = np.asarray(actual)
     prediction = np.asarray(prediction)
     valid = actual > 5.0
@@ -105,7 +118,7 @@ def mape(actual, prediction):
     return float(np.mean(np.abs((actual[valid] - prediction[valid]) / actual[valid])) * 100)
 
 
-def directional_accuracy(actual, prediction, baseline):
+def directional_accuracy(actual, prediction, baseline) -> float:
     actual_change = np.asarray(actual) - np.asarray(baseline)
     predicted_change = np.asarray(prediction) - np.asarray(baseline)
     actual_direction = np.where(actual_change > 0.25, 1, np.where(actual_change < -0.25, -1, 0))
@@ -115,31 +128,37 @@ def directional_accuracy(actual, prediction, baseline):
     return float(np.mean(actual_direction == predicted_direction))
 
 
-def target_horizon(target):
-    """Obtenemos el horizonte numérico incluido al final del target."""
+def target_horizon(target: str) -> int:
     return int(target.rsplit("_d", 1)[1])
 
 
-def current_air_column(target):
-    """Convertimos NO2_zbe_d2 en la concentración conocida NO2_zbe."""
+def current_air_column(target: str) -> str:
     return target.rsplit("_d", 1)[0]
 
 
-def add_target_calendars(df):
-    """Añadimos el calendario conocido de cada día objetivo."""
+def add_target_calendars(df: pd.DataFrame) -> pd.DataFrame:
+    """Garantizamos las columnas básicas de calendario futuro si faltan."""
     result = df.copy()
     source_date = pd.to_datetime(result["date"], utc=True)
     for horizon in HORIZONS:
         target_date = source_date + pd.Timedelta(days=horizon)
         prefix = f"d{horizon}"
-        result[f"{prefix}_day_of_week"] = target_date.dt.dayofweek
-        result[f"{prefix}_month"] = target_date.dt.month
-        result[f"{prefix}_day_of_year"] = target_date.dt.dayofyear
-        result[f"{prefix}_is_weekend"] = (target_date.dt.dayofweek >= 5).astype(int)
-        result[f"{prefix}_dow_sin"] = np.sin(2 * np.pi * target_date.dt.dayofweek / 7)
-        result[f"{prefix}_dow_cos"] = np.cos(2 * np.pi * target_date.dt.dayofweek / 7)
-        result[f"{prefix}_doy_sin"] = np.sin(2 * np.pi * target_date.dt.dayofyear / 365.25)
-        result[f"{prefix}_doy_cos"] = np.cos(2 * np.pi * target_date.dt.dayofyear / 365.25)
+        if f"{prefix}_day_of_week" not in result.columns:
+            result[f"{prefix}_day_of_week"] = target_date.dt.dayofweek
+        if f"{prefix}_month" not in result.columns:
+            result[f"{prefix}_month"] = target_date.dt.month
+        if f"{prefix}_day_of_year" not in result.columns:
+            result[f"{prefix}_day_of_year"] = target_date.dt.dayofyear
+        if f"{prefix}_is_weekend" not in result.columns:
+            result[f"{prefix}_is_weekend"] = (target_date.dt.dayofweek >= 5).astype(int)
+        if f"{prefix}_dow_sin" not in result.columns:
+            result[f"{prefix}_dow_sin"] = np.sin(2 * np.pi * target_date.dt.dayofweek / 7)
+        if f"{prefix}_dow_cos" not in result.columns:
+            result[f"{prefix}_dow_cos"] = np.cos(2 * np.pi * target_date.dt.dayofweek / 7)
+        if f"{prefix}_doy_sin" not in result.columns:
+            result[f"{prefix}_doy_sin"] = np.sin(2 * np.pi * target_date.dt.dayofyear / 365.25)
+        if f"{prefix}_doy_cos" not in result.columns:
+            result[f"{prefix}_doy_cos"] = np.cos(2 * np.pi * target_date.dt.dayofyear / 365.25)
     return result
 
 
@@ -149,7 +168,7 @@ def load_dataset():
 
     contract_path = PROCESSED_DIR / "feature_contract.json"
     contract = json.loads(contract_path.read_text(encoding="utf-8"))
-    if contract.get("cutoff_hour_local") != 22:
+    if contract.get("cutoff_hour_local") != CUTOFF_HOUR_LOCAL:
         raise ValueError("El modelo operativo exige un dataset construido con corte local 22:00")
     if contract.get("target_window") != "full_local_day":
         raise ValueError("El objetivo debe ser la media del día local completo")
@@ -164,11 +183,29 @@ def load_dataset():
     return df, contract
 
 
-def _rank_features_by_importance(df, target, features, limit):
-    """Recorta la lista a las `limit` features más importantes en desarrollo.
+def _prune_collinear(df: pd.DataFrame, features: list[str], threshold: float = COLLINEARITY_THRESHOLD) -> list[str]:
+    """Eliminamos únicamente redundancias casi idénticas (|corr| > 0.985) en desarrollo."""
+    if len(features) <= 2:
+        return features
+    numeric_df = df[features].astype(float)
+    corr = numeric_df.corr().abs()
+    keep: list[str] = []
+    # Nunca descartamos las variables ancla directas del propio contaminante o deltas clave.
+    protected_suffixes = ("_zbe", "_out", "_delta_d1", "_delta_d2", "_evening_3h", "_anomaly_7d")
+    for col in features:
+        if col.endswith(protected_suffixes) or col in CURRENT_AIR:
+            keep.append(col)
+            continue
+        is_redundant = any(
+            (prev in corr.columns and corr.loc[col, prev] >= threshold)
+            for prev in keep
+        )
+        if not is_redundant:
+            keep.append(col)
+    return keep
 
-    Se ajusta solo con las filas recibidas (desarrollo), nunca con el test.
-    """
+
+def _rank_features_by_importance(df, target, features, limit):
     if not limit or len(features) <= limit:
         return features
     target_column = f"target_{target}"
@@ -180,8 +217,10 @@ def _rank_features_by_importance(df, target, features, limit):
     X = data[features].fillna(medians).fillna(0).astype(float)
     y = data[target_column] - data[current_column]
     model = LGBMRegressor(
+        objective="huber",
+        importance_type="gain",
         n_estimators=200,
-        learning_rate=0.05,
+        learning_rate=0.04,
         num_leaves=15,
         max_depth=5,
         min_child_samples=25,
@@ -197,17 +236,15 @@ def _rank_features_by_importance(df, target, features, limit):
     return [features[index] for index in order]
 
 
-def select_features(df, target, include_target_calendar):
-    """Conservamos variables operativas compactas y relacionadas con el objetivo."""
+def select_features(df, target, include_target_calendar: bool, include_gv: bool):
+    """Seleccionamos variables operativas por contaminante, horizonte y cobertura."""
     pollutant = target.split("_")[0]
     horizon = target_horizon(target)
     target_calendar = {column for column in TARGET_CALENDAR if column.startswith(f"d{horizon}_")}
     selected = []
     for column in df.columns:
-        if column == "date" or column.startswith("target_"):
+        if column == "date" or column.startswith("target_") or column in EXCLUDED_EXACT:
             continue
-        # weather_code es nominal (no ordinal): tratarlo como numérico introduce
-        # una escala falsa. Se excluye hasta tener una codificación categórica.
         if "weather_code" in column:
             continue
         if not pd.api.types.is_numeric_dtype(df[column]):
@@ -219,7 +256,11 @@ def select_features(df, target, include_target_calendar):
             column.startswith(f"{pollutant}_")
             and any(
                 term in column
-                for term in ["_lag_1d", "_lag_2d", "_lag_3d", "_lag_7d", "_roll_"]
+                for term in [
+                    "_lag_1d", "_lag_2d", "_lag_3d", "_lag_7d",
+                    "_roll_", "_evening_", "_intraday_slope",
+                    "_anomaly_7d", "_momentum_1d", "_spatial_grad",
+                ]
             )
         )
         traffic = (
@@ -227,6 +268,7 @@ def select_features(df, target, include_target_calendar):
             or column in {
                 f"exp_traffic_volume_d{horizon}",
                 f"exp_traffic_occupancy_d{horizon}",
+                f"exp_traffic_delta_d{horizon}",
             }
             or (
                 column.startswith("exp_traffic_recent_")
@@ -238,19 +280,22 @@ def select_features(df, target, include_target_calendar):
             term in column for term in WEATHER_TERMS
         )
         weather = forecast_weather or observed_weather
-        calendar = include_target_calendar and column in target_calendar
+        calendar = include_target_calendar and (
+            column in target_calendar
+            or column in {"es_festivo", "es_invierno_estricto", "es_domingo", "domingo_invierno", "dia_muy_frio"}
+        )
         coverage = column.startswith("air_stations_valid_")
         gv = False
-        if USE_GV and column.startswith("gv_"):
-            if GV_MODE == "lag1":
+        if include_gv and (column.startswith("gv_") or column.startswith("kunak_gv_ratio_")):
+            if GV_MODE == "regional":
+                gv = column.startswith("gv_regional_") or column.startswith("kunak_gv_ratio_")
+            elif GV_MODE == "lag1":
                 gv = column.endswith("_lag_1d")
             elif GV_MODE == "pm":
                 gv = (
                     ("_pm10_" in column or "_pm25_" in column)
                     and (column.endswith("_lag_1d") or column.endswith("_roll_mean_3d"))
                 )
-            elif GV_MODE == "one":
-                gv = column.startswith("gv_3marzo_")
             else:
                 gv = True
 
@@ -259,41 +304,47 @@ def select_features(df, target, include_target_calendar):
 
     if not include_target_calendar:
         selected = [column for column in selected if column not in target_calendar]
+    selected = _prune_collinear(df, selected)
     if FEATURE_LIMIT:
         selected = _rank_features_by_importance(df, target, selected, FEATURE_LIMIT)
     return selected
 
 
 def make_models():
-    """Creamos dos modelos distintos para reducir errores no correlacionados."""
+    """Construimos tres familias complementarias alineadas con error cuadrático/Huber."""
     lightgbm = LGBMRegressor(
-        objective="regression_l1",
-        n_estimators=300,
-        learning_rate=0.04,
+        objective="huber",
+        alpha=2.5,
+        importance_type="gain",
+        n_estimators=320,
+        learning_rate=0.035,
         num_leaves=15,
         max_depth=5,
         min_child_samples=25,
         subsample=0.8,
         colsample_bytree=0.75,
-        reg_alpha=0.2,
-        reg_lambda=2.0,
+        reg_alpha=0.5,
+        reg_lambda=3.0,
         random_state=RANDOM_STATE,
         n_jobs=1,
         verbose=-1,
     )
     extra_trees = ExtraTreesRegressor(
         n_estimators=300,
-        min_samples_leaf=4,
-        max_features=0.7,
+        min_samples_leaf=5,
+        max_features=0.65,
         random_state=RANDOM_STATE,
-        n_jobs=1,
+        n_jobs=-1,
     )
-    ridge = make_pipeline(RobustScaler(), Ridge(alpha=100.0))
+    ridge = make_pipeline(
+        RobustScaler(),
+        RidgeCV(alphas=np.logspace(0.5, 3.5, 13)),
+    )
     return lightgbm, extra_trees, ridge
 
 
-def rolling_splits(n_rows, gap_days):
-    """Generamos cinco ventanas recientes con un día de separación."""
+def rolling_splits(n_rows: int, gap_days: int):
+    """Generamos cinco ventanas móviles separadas por el horizonte temporal."""
     splits = []
     train_end = MIN_TRAIN_DAYS
     while train_end + gap_days + BACKTEST_WINDOW_DAYS <= n_rows:
@@ -310,33 +361,48 @@ def rolling_splits(n_rows, gap_days):
 
 
 def choose_weights(actual_change, lightgbm_delta, extra_delta, ridge_delta):
-    """Ajustamos pesos no negativos sin amplificar la corrección total."""
-    best_weights = (0.0, 0.0, 0.0)
-    best_rmse = rmse(actual_change, np.zeros_like(actual_change))
-    for lightgbm_weight in np.arange(0, 1.01, 0.05):
-        for extra_weight in np.arange(0, 1.01 - lightgbm_weight, 0.05):
-            maximum_ridge = 1.0 - lightgbm_weight - extra_weight
-            for ridge_weight in np.arange(0, maximum_ridge + 0.001, 0.05):
-                prediction = (
-                    lightgbm_weight * lightgbm_delta
-                    + extra_weight * extra_delta
-                    + ridge_weight * ridge_delta
-                )
-                candidate_rmse = rmse(actual_change, prediction)
-                if candidate_rmse < best_rmse:
-                    best_rmse = candidate_rmse
-                    best_weights = (
-                        float(lightgbm_weight), float(extra_weight), float(ridge_weight)
-                    )
-    return best_weights
+    """Optimizamos pesos continuos no negativos (suma <= 1) con ligera regularización."""
+    preds = np.column_stack([lightgbm_delta, extra_delta, ridge_delta])
+    target_vec = np.asarray(actual_change, dtype=float)
+    baseline_mse = float(np.mean(target_vec ** 2))
+
+    def loss_fn(w):
+        diff = target_vec - preds @ w
+        return float(np.mean(diff ** 2) + 1e-3 * np.sum(w ** 2))
+
+    constraints = ({"type": "ineq", "fun": lambda w: 1.0 - np.sum(w)},)
+    bounds = [(0.0, 1.0)] * 3
+    best_w = np.array([0.0, 0.0, 0.0], dtype=float)
+    best_loss = baseline_mse
+
+    for x0 in (
+        np.array([1.0 / 3, 1.0 / 3, 1.0 / 3]),
+        np.array([0.6, 0.2, 0.2]),
+        np.array([0.2, 0.6, 0.2]),
+        np.array([0.2, 0.2, 0.6]),
+    ):
+        res = minimize(loss_fn, x0=x0, method="SLSQP", bounds=bounds, constraints=constraints)
+        if res.success:
+            cand_w = np.clip(res.x, 0.0, 1.0)
+            if cand_w.sum() > 1.0:
+                cand_w = cand_w / cand_w.sum()
+            cand_mse = float(np.mean((target_vec - preds @ cand_w) ** 2))
+            if cand_mse < best_loss:
+                best_loss = cand_mse
+                best_w = cand_w
+
+    return (float(best_w[0]), float(best_w[1]), float(best_w[2]))
 
 
-def choose_shrinkage(actual, baseline, prediction):
-    """Peso óptimo del delta del modelo frente a persistencia (0-1)."""
+def choose_shrinkage(actual, baseline, prediction) -> float:
+    """Factor continuo de contracción hacia persistencia (0.50 - 1.00) para evitar sobreajuste."""
+    actual = np.asarray(actual, dtype=float)
+    baseline = np.asarray(baseline, dtype=float)
+    delta = np.asarray(prediction, dtype=float) - baseline
     best_weight = 1.0
     best_rmse = rmse(actual, prediction)
-    for weight in np.arange(0.0, 1.0001, 0.05):
-        candidate = baseline + weight * (prediction - baseline)
+    for weight in np.arange(0.50, 1.0001, 0.025):
+        candidate = baseline + weight * delta
         candidate_rmse = rmse(actual, candidate)
         if candidate_rmse < best_rmse:
             best_rmse = candidate_rmse
@@ -344,14 +410,15 @@ def choose_shrinkage(actual, baseline, prediction):
     return best_weight
 
 
-def conformal_quantile(errors, level=INTERVAL_CALIBRATION_QUANTILE):
-    """Calculamos el cuantil finito conservador para el intervalo conformal."""
-    errors = np.sort(np.asarray(errors))
+def conformal_quantile(errors, level=INTERVAL_CALIBRATION_QUANTILE) -> float:
+    errors = np.sort(np.asarray(errors, dtype=float))
+    if len(errors) == 0:
+        return 1.0
     rank = int(np.ceil((len(errors) + 1) * level)) - 1
     return float(errors[min(max(rank, 0), len(errors) - 1)])
 
 
-def run_backtest(development, target, features):
+def run_backtest(development: pd.DataFrame, target: str, features: list[str]):
     target_column = f"target_{target}"
     current_column = current_air_column(target)
     horizon = target_horizon(target)
@@ -365,47 +432,74 @@ def run_backtest(development, target, features):
         medians = train[features].median().fillna(0)
         lightgbm, extra_trees, ridge = make_models()
         train_delta = train[target_column] - train[current_column]
-        lightgbm.fit(train[features].fillna(medians), train_delta)
-        extra_trees.fit(train[features].fillna(medians), train_delta)
-        ridge.fit(train[features].fillna(medians), train_delta)
+        X_tr = train[features].fillna(medians)
+        X_va = validation[features].fillna(medians)
+        lightgbm.fit(X_tr, train_delta)
+        extra_trees.fit(X_tr, train_delta)
+        ridge.fit(X_tr, train_delta)
         fold_results.append({
             "fold": fold_number,
             "actual": validation[target_column].to_numpy(),
             "baseline": validation[current_column].to_numpy(),
-            "lightgbm": lightgbm.predict(validation[features].fillna(medians)),
-            "extra_trees": extra_trees.predict(validation[features].fillna(medians)),
-            "ridge": ridge.predict(validation[features].fillna(medians)),
+            "lightgbm": lightgbm.predict(X_va),
+            "extra_trees": extra_trees.predict(X_va),
+            "ridge": ridge.predict(X_va),
             "start": validation["date"].iloc[0].date().isoformat(),
             "end": validation["date"].iloc[-1].date().isoformat(),
         })
 
-    calibration = fold_results[:2]
-    evaluation = fold_results[2:]
-    calibration_actual = np.concatenate([fold["actual"] - fold["baseline"] for fold in calibration])
-    calibration_lightgbm = np.concatenate([fold["lightgbm"] for fold in calibration])
-    calibration_extra = np.concatenate([fold["extra_trees"] for fold in calibration])
-    calibration_ridge = np.concatenate([fold["ridge"] for fold in calibration])
-    evaluation_weights = choose_weights(
-        calibration_actual, calibration_lightgbm, calibration_extra, calibration_ridge
-    )
+    # Calibración estrictamente causal walk-forward: cada fold de evaluación [2..4]
+    # recibe pesos ajustados solo con los folds anteriores.
+    eval_actual_parts = []
+    eval_base_parts = []
+    eval_pred_parts = []
+    eval_fold_rmse = []
 
-    evaluation_actual = np.concatenate([fold["actual"] for fold in evaluation])
-    evaluation_baseline = np.concatenate([fold["baseline"] for fold in evaluation])
-    evaluation_lightgbm = np.concatenate([fold["lightgbm"] for fold in evaluation])
-    evaluation_extra = np.concatenate([fold["extra_trees"] for fold in evaluation])
-    evaluation_ridge = np.concatenate([fold["ridge"] for fold in evaluation])
-    evaluation_prediction = (
-        evaluation_baseline
-        + evaluation_weights[0] * evaluation_lightgbm
-        + evaluation_weights[1] * evaluation_extra
-        + evaluation_weights[2] * evaluation_ridge
-    )
-    # El peso de persistencia se calibra en las ventanas de evaluación
-    # (antes del test final): el test queda intacto para medir de verdad.
-    persistence_weight = (
-        choose_shrinkage(evaluation_actual, evaluation_baseline, evaluation_prediction)
-        if USE_SHRINKAGE else 1.0
-    )
+    for idx in range(2, len(fold_results)):
+        past = fold_results[:idx]
+        past_actual = np.concatenate([f["actual"] - f["baseline"] for f in past])
+        past_lgb = np.concatenate([f["lightgbm"] for f in past])
+        past_et = np.concatenate([f["extra_trees"] for f in past])
+        past_ridge = np.concatenate([f["ridge"] for f in past])
+        w = choose_weights(past_actual, past_lgb, past_et, past_ridge)
+
+        fold = fold_results[idx]
+        pred_f = (
+            fold["baseline"]
+            + w[0] * fold["lightgbm"]
+            + w[1] * fold["extra_trees"]
+            + w[2] * fold["ridge"]
+        )
+        eval_actual_parts.append(fold["actual"])
+        eval_base_parts.append(fold["baseline"])
+        eval_pred_parts.append(pred_f)
+        eval_fold_rmse.append(rmse(fold["actual"], pred_f))
+
+    evaluation_actual = np.concatenate(eval_actual_parts)
+    evaluation_baseline = np.concatenate(eval_base_parts)
+    evaluation_prediction = np.concatenate(eval_pred_parts)
+
+    # Calibramos el shrinkage usando folds 2..3 y medimos en 4, o usamos fold 2 para 3..4;
+    # cuando USE_SHRINKAGE está activo, ajustamos sobre folds 0..2 y evaluamos en 3..4.
+    if USE_SHRINKAGE:
+        cal_actual = np.concatenate([f["actual"] for f in fold_results[:3]])
+        cal_base = np.concatenate([f["baseline"] for f in fold_results[:3]])
+        w01 = choose_weights(
+            np.concatenate([f["actual"] - f["baseline"] for f in fold_results[:2]]),
+            np.concatenate([f["lightgbm"] for f in fold_results[:2]]),
+            np.concatenate([f["extra_trees"] for f in fold_results[:2]]),
+            np.concatenate([f["ridge"] for f in fold_results[:2]]),
+        )
+        cal_pred = (
+            cal_base
+            + w01[0] * np.concatenate([f["lightgbm"] for f in fold_results[:3]])
+            + w01[1] * np.concatenate([f["extra_trees"] for f in fold_results[:3]])
+            + w01[2] * np.concatenate([f["ridge"] for f in fold_results[:3]])
+        )
+        persistence_weight = choose_shrinkage(cal_actual, cal_base, cal_pred)
+    else:
+        persistence_weight = 1.0
+
     evaluation_prediction_prod = (
         evaluation_baseline
         + persistence_weight * (evaluation_prediction - evaluation_baseline)
@@ -416,55 +510,43 @@ def run_backtest(development, target, features):
     all_lightgbm = np.concatenate([fold["lightgbm"] for fold in fold_results])
     all_extra = np.concatenate([fold["extra_trees"] for fold in fold_results])
     all_ridge = np.concatenate([fold["ridge"] for fold in fold_results])
-    # Pesos de producción: se ajustan sobre todos los folds (modelo final).
-    # El test reportado usa evaluation_weights, elegidos solo en calibración,
-    # así que no hay fuga de información en las métricas publicadas.
     production_weights = choose_weights(
         all_actual - all_baseline, all_lightgbm, all_extra, all_ridge
     )
-    all_prediction = (
-        all_baseline
-        + production_weights[0] * all_lightgbm
-        + production_weights[1] * all_extra
-        + production_weights[2] * all_ridge
+
+    residuals = evaluation_actual - evaluation_prediction_prod
+    scale = np.maximum(np.abs(evaluation_prediction_prod), 2.0)
+    interval_half_width = conformal_quantile(np.abs(residuals))
+    interval_relative = conformal_quantile(np.abs(residuals) / scale)
+    interval_lower_rel = conformal_quantile(
+        np.maximum(-residuals / scale, 0.0), level=INTERVAL_SIDE_QUANTILE
     )
-    if USE_SHRINKAGE:
-        all_prediction = all_baseline + persistence_weight * (all_prediction - all_baseline)
-    fold_rmse = []
-    for fold in fold_results:
-        fold_prediction = (
-            fold["baseline"]
-            + production_weights[0] * fold["lightgbm"]
-            + production_weights[1] * fold["extra_trees"]
-            + production_weights[2] * fold["ridge"]
-        )
-        if USE_SHRINKAGE:
-            fold_prediction = (
-                fold["baseline"]
-                + persistence_weight * (fold_prediction - fold["baseline"])
-            )
-        fold_rmse.append(rmse(fold["actual"], fold_prediction))
+    interval_upper_rel = conformal_quantile(
+        np.maximum(residuals / scale, 0.0), level=INTERVAL_SIDE_QUANTILE
+    )
 
     return {
         "weights": production_weights,
-        "evaluation_weights": evaluation_weights,
         "persistence_weight": persistence_weight,
         "actual": evaluation_actual,
         "baseline": evaluation_baseline,
-        "prediction": evaluation_prediction,
+        "prediction": evaluation_prediction_prod,
         "all_actual": all_actual,
-        "all_prediction": all_prediction,
-        "interval_half_width_90": conformal_quantile(
-            np.abs(evaluation_actual - evaluation_prediction_prod)
+        "all_prediction": (
+            all_baseline
+            + persistence_weight
+            * (
+                production_weights[0] * all_lightgbm
+                + production_weights[1] * all_extra
+                + production_weights[2] * all_ridge
+            )
         ),
-        # Conformal normalizado por nivel: el intervalo crece con la predicción
-        # (la varianza de NO2 en invierno no es la de verano).
-        "interval_relative_half_width_90": conformal_quantile(
-            np.abs(evaluation_actual - evaluation_prediction_prod)
-            / np.maximum(np.abs(evaluation_prediction_prod), 1.0)
-        ),
+        "interval_half_width_90": interval_half_width,
+        "interval_relative_half_width_90": interval_relative,
+        "interval_lower_relative_90": interval_lower_rel,
+        "interval_upper_relative_90": interval_upper_rel,
         "interval_min_abs_90": 1.0,
-        "fold_rmse": fold_rmse,
+        "fold_rmse": eval_fold_rmse,
         "fold_ranges": [
             {"fold": fold["fold"], "start": fold["start"], "end": fold["end"]}
             for fold in fold_results
@@ -479,7 +561,8 @@ def feature_importance(lightgbm, extra_trees, ridge, features, weights):
         lightgbm_importance /= lightgbm_importance.sum()
     if extra_importance.sum():
         extra_importance /= extra_importance.sum()
-    ridge_importance = np.abs(np.asarray(ridge.named_steps["ridge"].coef_, dtype=float))
+    ridge_step = ridge.named_steps.get("ridgecv") or ridge.named_steps.get("ridge")
+    ridge_importance = np.abs(np.asarray(ridge_step.coef_, dtype=float))
     if ridge_importance.sum():
         ridge_importance /= ridge_importance.sum()
     combined = (
@@ -494,30 +577,38 @@ def feature_importance(lightgbm, extra_trees, ridge, features, weights):
     ]
 
 
-def train_target(df, target):
+def train_target(df: pd.DataFrame, target: str) -> dict:
     target_column = f"target_{target}"
     current_column = current_air_column(target)
+    horizon = target_horizon(target)
     valid = df[target_column].notna() & df[current_column].notna()
     data = df.loc[valid].reset_index(drop=True)
+
+    # Respetamos un embargo de `horizon` días entre desarrollo y el bloque de test final.
     test_size = max(MIN_TEST_DAYS, int(len(data) * FINAL_TEST_FRACTION))
-    development = data.iloc[:-test_size].copy()
+    dev_end = len(data) - test_size - horizon
+    if dev_end < MIN_TRAIN_DAYS + BACKTEST_WINDOWS * BACKTEST_WINDOW_DAYS:
+        dev_end = len(data) - test_size
+    development = data.iloc[:dev_end].copy()
     test = data.iloc[-test_size:].copy()
 
+    gv_options = [False, True] if USE_GV else [False]
     variants = []
     for include_calendar in [False, True]:
-        # Selección solo con desarrollo: el test final no participa.
-        features = select_features(development, target, include_calendar)
-        backtest = run_backtest(development, target, features)
-        backtest_rmse = rmse(backtest["actual"], backtest["prediction"])
-        persistence_rmse = rmse(backtest["actual"], backtest["baseline"])
-        variants.append({
-            "include_target_calendar": include_calendar,
-            "features": features,
-            "backtest": backtest,
-            "cv_rmse": backtest_rmse,
-            "cv_persistence_rmse": persistence_rmse,
-            "selection_score": backtest_rmse + 0.10 * np.std(backtest["fold_rmse"]),
-        })
+        for include_gv in gv_options:
+            features = select_features(development, target, include_calendar, include_gv)
+            backtest = run_backtest(development, target, features)
+            backtest_rmse = rmse(backtest["actual"], backtest["prediction"])
+            persistence_rmse = rmse(backtest["actual"], backtest["baseline"])
+            variants.append({
+                "include_target_calendar": include_calendar,
+                "include_gv": include_gv,
+                "features": features,
+                "backtest": backtest,
+                "cv_rmse": backtest_rmse,
+                "cv_persistence_rmse": persistence_rmse,
+                "selection_score": backtest_rmse + 0.10 * float(np.std(backtest["fold_rmse"])),
+            })
 
     selected = min(variants, key=lambda variant: variant["selection_score"])
     features = selected["features"]
@@ -528,19 +619,20 @@ def train_target(df, target):
     development_medians = development[features].median().fillna(0)
     lightgbm_test, extra_test, ridge_test = make_models()
     development_delta = development[target_column] - development[current_column]
-    lightgbm_test.fit(development[features].fillna(development_medians), development_delta)
-    extra_test.fit(development[features].fillna(development_medians), development_delta)
-    ridge_test.fit(development[features].fillna(development_medians), development_delta)
-    test_prediction = (
-        test[current_column].to_numpy()
-        + weights[0] * lightgbm_test.predict(test[features].fillna(development_medians))
-        + weights[1] * extra_test.predict(test[features].fillna(development_medians))
-        + weights[2] * ridge_test.predict(test[features].fillna(development_medians))
-    )
-    test_actual = test[target_column].to_numpy()
+    X_dev = development[features].fillna(development_medians)
+    X_test = test[features].fillna(development_medians)
+    lightgbm_test.fit(X_dev, development_delta)
+    extra_test.fit(X_dev, development_delta)
+    ridge_test.fit(X_dev, development_delta)
+
     test_baseline = test[current_column].to_numpy()
-    if USE_SHRINKAGE:
-        test_prediction = test_baseline + shrinkage * (test_prediction - test_baseline)
+    raw_test_delta = (
+        weights[0] * lightgbm_test.predict(X_test)
+        + weights[1] * extra_test.predict(X_test)
+        + weights[2] * ridge_test.predict(X_test)
+    )
+    test_prediction = np.maximum(0.0, test_baseline + shrinkage * raw_test_delta)
+    test_actual = test[target_column].to_numpy()
 
     cv_rmse = selected["cv_rmse"]
     cv_persistence_rmse = selected["cv_persistence_rmse"]
@@ -548,14 +640,19 @@ def train_target(df, target):
     test_persistence_rmse = rmse(test_actual, test_baseline)
     cv_skill = 1 - cv_rmse / cv_persistence_rmse
     test_skill = 1 - test_rmse / test_persistence_rmse
-    interval_half_width = backtest["interval_half_width_90"]
-    interval_relative = backtest["interval_relative_half_width_90"]
-    interval_min_abs = backtest["interval_min_abs_90"]
-    test_half_width = np.maximum(
-        interval_relative * np.maximum(np.abs(test_prediction), 1.0),
-        interval_min_abs,
-    )
-    test_coverage = float(np.mean(np.abs(test_actual - test_prediction) <= test_half_width))
+
+    # Evaluamos la cobertura exacta con los intervalos asimétricos normalizados de producción.
+    scale_test = np.maximum(np.abs(test_prediction), 2.0)
+    lower_half = np.maximum(backtest["interval_lower_relative_90"] * scale_test, backtest["interval_min_abs_90"])
+    upper_half = np.maximum(backtest["interval_upper_relative_90"] * scale_test, backtest["interval_min_abs_90"])
+    test_low = np.maximum(0.0, test_prediction - lower_half)
+    test_high = test_prediction + upper_half
+    test_coverage = float(np.mean((test_actual >= test_low) & (test_actual <= test_high)))
+
+    p85_threshold = float(np.quantile(test_actual, 0.85))
+    episode_mask = test_actual >= p85_threshold
+    test_episode_rmse = rmse(test_actual[episode_mask], test_prediction[episode_mask]) if episode_mask.any() else test_rmse
+
     quality_passed = (
         cv_skill >= MIN_CV_SKILL
         and test_skill >= MIN_TEST_SKILL
@@ -566,12 +663,11 @@ def train_target(df, target):
     final_medians = data[features].median().fillna(0)
     final_lightgbm, final_extra, final_ridge = make_models()
     full_delta = data[target_column] - data[current_column]
-    final_lightgbm.fit(data[features].fillna(final_medians), full_delta)
-    final_extra.fit(data[features].fillna(final_medians), full_delta)
-    final_ridge.fit(data[features].fillna(final_medians), full_delta)
+    X_full = data[features].fillna(final_medians)
+    final_lightgbm.fit(X_full, full_delta)
+    final_extra.fit(X_full, full_delta)
+    final_ridge.fit(X_full, full_delta)
 
-    # Medianas por mes para imputar en producción sin arrastrar la
-    # estacionalidad anual (crítico en NO2: verano ~4 vs invierno ~10).
     seasonal_medians = {}
     for month, month_data in data.groupby(data["date"].dt.month):
         month_medians = month_data[features].median().fillna(final_medians)
@@ -581,6 +677,7 @@ def train_target(df, target):
 
     artifact = {
         "model_version": "forecast_v10",
+        "pipeline_revision": "v11",
         "target": target,
         "trained_at": datetime.now(timezone.utc).isoformat(),
         "trained_until": data["date"].iloc[-1].date().isoformat(),
@@ -598,10 +695,12 @@ def train_target(df, target):
         "persistence_weight": shrinkage,
         "production_method": production_method,
         "prediction_mode": "residual_ensemble",
-        "interval_method": "conservative_rolling_conformal_90",
-        "interval_half_width_90": interval_half_width,
-        "interval_relative_half_width_90": interval_relative,
-        "interval_min_abs_90": interval_min_abs,
+        "interval_method": "asymmetric_normalized_conformal_90",
+        "interval_half_width_90": backtest["interval_half_width_90"],
+        "interval_relative_half_width_90": backtest["interval_relative_half_width_90"],
+        "interval_lower_relative_90": backtest["interval_lower_relative_90"],
+        "interval_upper_relative_90": backtest["interval_upper_relative_90"],
+        "interval_min_abs_90": backtest["interval_min_abs_90"],
         "quality_gate": "passed" if quality_passed else "fallback_persistence",
     }
     artifact_path = MODELS_DIR / f"forecast_v10_{target}.joblib"
@@ -610,16 +709,20 @@ def train_target(df, target):
     cv_prediction = backtest["prediction"]
     cv_actual = backtest["actual"]
     cv_baseline = backtest["baseline"]
-    cv_coverage = float(
-        np.mean(np.abs(backtest["all_actual"] - backtest["all_prediction"]) <= interval_half_width)
-    )
+    scale_cv = np.maximum(np.abs(cv_prediction), 2.0)
+    cv_low = np.maximum(0.0, cv_prediction - np.maximum(backtest["interval_lower_relative_90"] * scale_cv, backtest["interval_min_abs_90"]))
+    cv_high = cv_prediction + np.maximum(backtest["interval_upper_relative_90"] * scale_cv, backtest["interval_min_abs_90"])
+    cv_coverage = float(np.mean((cv_actual >= cv_low) & (cv_actual <= cv_high)))
+
     metrics = {
         "model_version": "forecast_v10",
+        "pipeline_revision": "v11",
         "production_method": production_method,
         "quality_gate": artifact["quality_gate"],
         "prediction_mode": "residual_ensemble",
-        "forecast_horizon_days": target_horizon(target),
+        "forecast_horizon_days": horizon,
         "feature_variant": "with_target_calendar" if selected["include_target_calendar"] else "without_target_calendar",
+        "uses_gv_features": bool(selected["include_gv"]),
         "n_features": len(features),
         "weights": artifact["weights"],
         "persistence_weight": round(shrinkage, 4),
@@ -637,15 +740,19 @@ def train_target(df, target):
         "test_rmse": round(test_rmse, 4),
         "test_mae": round(mae(test_actual, test_prediction), 4),
         "test_r2": round(r2(test_actual, test_prediction), 4),
+        "test_bias": round(float(np.mean(test_prediction - test_actual)), 4),
+        "test_episode_p85_rmse": round(test_episode_rmse, 4),
         "test_persistence_rmse": round(test_persistence_rmse, 4),
         "test_skill_vs_persistence": round(test_skill, 4),
         "test_directional_accuracy": round(
             directional_accuracy(test_actual, test_prediction, test_baseline), 4
         ),
-        "interval_method": "conservative_rolling_conformal_90",
-        "interval_half_width_90": round(interval_half_width, 4),
-        "interval_relative_half_width_90": round(interval_relative, 4),
-        "interval_min_abs_90": round(interval_min_abs, 4),
+        "interval_method": "asymmetric_normalized_conformal_90",
+        "interval_half_width_90": round(backtest["interval_half_width_90"], 4),
+        "interval_relative_half_width_90": round(backtest["interval_relative_half_width_90"], 4),
+        "interval_lower_relative_90": round(backtest["interval_lower_relative_90"], 4),
+        "interval_upper_relative_90": round(backtest["interval_upper_relative_90"], 4),
+        "interval_min_abs_90": round(backtest["interval_min_abs_90"], 4),
         "interval_calibration_quantile": INTERVAL_CALIBRATION_QUANTILE,
         "cv_interval_coverage_90": round(cv_coverage, 4),
         "test_interval_coverage_90": round(test_coverage, 4),
@@ -658,9 +765,11 @@ def train_target(df, target):
         ),
     }
     log(
-        f"  {target:<20} CV={cv_rmse:.3f} ({cv_skill:+.1%})  "
+        f"  {target:<18} CV={cv_rmse:.3f} ({cv_skill:+.1%})  "
         f"TEST={test_rmse:.3f} ({test_skill:+.1%})  "
-        f"IC90={test_coverage:.1%}  {artifact['quality_gate']}"
+        f"DIR={metrics['test_directional_accuracy']:.1%}  "
+        f"IC90={test_coverage:.1%}  gv={selected['include_gv']}  "
+        f"{artifact['quality_gate']}"
     )
     return metrics
 
@@ -670,19 +779,17 @@ def main():
     global FEATURE_LIMIT, USE_SHRINKAGE, USE_GV, GV_MODE
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output-dir", default=None,
-                        help="Directorio alternativo para artefactos de experimento.")
-    parser.add_argument("--feature-limit", type=int, default=0,
-                        help="Recorta a las N features más importantes (0 = todas).")
-    parser.add_argument("--persistence-shrinkage", action="store_true",
-                        help="Encoge el delta del modelo hacia persistencia.")
-    parser.add_argument("--no-gv", action="store_true",
-                        help="Excluye las features de las estaciones del Gobierno Vasco.")
-    parser.add_argument("--gv-mode", default="off",
-                        choices=["all", "lag1", "pm", "one", "off"],
-                        help="Subconjunto de features GV a usar (off por defecto).")
-    parser.add_argument("--tag", default="production",
-                        help="Etiqueta del experimento en métricas/manifiesto.")
+    parser.add_argument("--output-dir", default=None)
+    parser.add_argument("--feature-limit", type=int, default=0)
+    parser.add_argument("--no-shrinkage", action="store_true")
+    parser.add_argument("--persistence-shrinkage", action="store_true")
+    parser.add_argument("--no-gv", action="store_true")
+    parser.add_argument(
+        "--gv-mode",
+        default="regional",
+        choices=["regional", "all", "lag1", "pm", "off"],
+    )
+    parser.add_argument("--tag", default="production")
     args = parser.parse_args()
 
     if args.output_dir:
@@ -691,7 +798,7 @@ def main():
         MANIFEST_PATH = MODELS_DIR / "forecast_v10_manifest.json"
         REPORT_PATH = MODELS_DIR / "training_report_forecast_v10.txt"
     FEATURE_LIMIT = max(0, args.feature_limit)
-    USE_SHRINKAGE = bool(args.persistence_shrinkage)
+    USE_SHRINKAGE = not args.no_shrinkage
     GV_MODE = args.gv_mode
     USE_GV = not args.no_gv and GV_MODE != "off"
 
@@ -699,11 +806,10 @@ def main():
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
     df, contract = load_dataset()
     log("=" * 78)
-    log("FORECAST V10 - modelos operativos D+1 y D+2")
+    log("FORECAST V10/v11 - modelos operativos D+1 y D+2")
     log(f"Dataset: {len(df)} días | {df['date'].min().date()} -> {df['date'].max().date()}")
     log(f"Contrato: corte {contract['cutoff_hour_local']:02d}:00 {contract['timezone']}")
-    log(f"Experimento: {args.tag} | feature_limit={FEATURE_LIMIT} | shrinkage={USE_SHRINKAGE} | gv={GV_MODE}")
-    log("Métrica entre paréntesis: skill RMSE frente a persistencia")
+    log(f"Experimento: {args.tag} | shrinkage={USE_SHRINKAGE} | gv={GV_MODE}")
     log("=" * 78)
 
     metrics = {}
@@ -725,6 +831,7 @@ def main():
         }
     manifest = {
         "model_version": "forecast_v10",
+        "pipeline_revision": "v11",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "experiment_tag": args.tag,
         "feature_limit": FEATURE_LIMIT,
@@ -758,12 +865,7 @@ def main():
     MANIFEST_PATH.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
     log("=" * 78)
     log(f"Control de calidad: {passed}/{len(TARGETS)} objetivos aprobados")
-    if passed != len(TARGETS):
-        log("Los objetivos no aprobados usarán persistencia de forma automática")
     REPORT_PATH.write_text("\n".join(REPORT_LINES), encoding="utf-8")
-
-
-REPORT_LINES = []
 
 
 if __name__ == "__main__":

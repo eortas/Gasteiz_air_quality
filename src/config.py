@@ -48,9 +48,21 @@ RISK_THRESHOLDS = {
     "ICA":   {"moderate": 50.0, "bad": 75.0},
 }
 
-# ─── GEOGRAFÍA ────────────────────────────────────────────────────────────────
+# ─── GEOGRAFÍA Y TIEMPO ──────────────────────────────────────────────────────
 LATITUDE      = 42.8467
 LONGITUDE     = -2.6716
+TIMEZONE      = "Europe/Madrid"
+CUTOFF_HOUR_LOCAL = 22
+MIN_VALID_HOURS_DAY = 18
+KMH_TO_MS     = 1.0 / 3.6
+
+# Límites físicos diarios/horarios plausibles en estación urbana (µg/m³ o índice).
+PHYSICAL_LIMITS = {
+    "NO2":   (0.0, 500.0),
+    "PM10":  (0.0, 1000.0),
+    "PM2.5": (0.0, 500.0),
+    "ICA":   (0.0, 500.0),
+}
 
 # ─── CALEFACCIÓN ──────────────────────────────────────────────────────────────
 HDD_BASE_TEMP = 15.0  # Temperatura de encendido estándar España
@@ -107,3 +119,38 @@ def compute_ica_subindex(contaminant: str, value: float) -> float:
     # Si supera el último umbral, extrapolar
     ratio = (value - thresholds[-1]) / (thresholds[-1] - thresholds[-2])
     return levels[-1] + ratio * (levels[-1] - levels[-2])
+
+
+def localize_madrid_to_utc(series: pd.Series, strip_existing_tz: bool = False) -> pd.Series:
+    """Convierte horas locales de Vitoria-Gasteiz a instantes UTC reales.
+
+    Resuelve cambios de hora de verano/invierno sin fallar ante horas
+    ambiguas o inexistentes. Si `strip_existing_tz=True`, descartamos un
+    posible sufijo UTC erróneo heredado de descargas previas.
+    """
+    if pd.api.types.is_datetime64_any_dtype(series):
+        parsed = series
+        if getattr(parsed.dt, "tz", None) is not None:
+            parsed = parsed.dt.tz_localize(None)
+    else:
+        raw = series.astype(str).str.strip()
+        if strip_existing_tz:
+            raw = raw.str.replace(r"(Z|[+-]\d{2}:?\d{2})$", "", regex=True)
+        parsed = pd.to_datetime(raw, format="mixed", errors="coerce")
+        if getattr(parsed.dt, "tz", None) is not None:
+            parsed = parsed.dt.tz_localize(None)
+    try:
+        localized = parsed.dt.tz_localize(
+            TIMEZONE, ambiguous="infer", nonexistent="shift_forward"
+        )
+    except Exception:
+        localized = parsed.dt.tz_localize(
+            TIMEZONE, ambiguous=False, nonexistent="shift_forward"
+        )
+    return localized.dt.tz_convert("UTC")
+
+
+def local_date_from_utc(series: pd.Series) -> pd.Series:
+    """Devuelve la fecha civil local normalizada (etiquetada en UTC) desde instantes UTC."""
+    utc_ts = pd.to_datetime(series, utc=True, errors="coerce")
+    return utc_ts.dt.tz_convert(TIMEZONE).dt.normalize().dt.tz_localize(None).dt.tz_localize("UTC")

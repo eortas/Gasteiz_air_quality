@@ -267,10 +267,11 @@ def main():
 
     # ── 3. TRANSFORMACIÓN ─────────────────────────────────────────────────────
     logger.info("\n── FASE 3: Transformación")
-    current_year = str(datetime.now().year)
-    if not run_script("Tráfico 15 min -> 1 hora", "src/ingestion/migrate_traffic_to_hourly.py", ["--year", current_year]):
-        logger.error("[ERROR] La transformación de tráfico falló. Abortando.")
-        sys.exit(1)
+    logger.info("  Tráfico ya agregado a 1 hora UTC en la ingesta.")
+    if not skip_training:
+        logger.info("\n── FASE 3a: Pronósticos meteorológicos históricos (Previous Runs)")
+        if not run_script("Reconstruir pronósticos históricos", "src/ingestion/download_historical_weather_forecasts.py"):
+            logger.warning("[WARN] Falló la descarga de pronósticos históricos - continuando con los existentes.")
 
     # ── 3b. COMPRESIÓN ────────────────────────────────────────────────────────
     logger.info("\n── FASE 3b: Compresión")
@@ -330,8 +331,17 @@ def main():
     logger.info("\n── FASE 6a: Validación de artefactos forecast v10")
     validation_args = ["--allow-dataset-change"] if skip_training else []
     if not run_script("Validar forecast v10", "src/ml/validate_forecast_v10.py", validation_args):
-        logger.error("[ERROR] Los artefactos operativos no son publicables. Abortando.")
-        sys.exit(1)
+        if skip_training:
+            logger.warning("[WARN] Artefactos incompatibles o desactualizados en --skip-training; reentrenando automáticamente.")
+            if not run_script("Train forecast v10 (auto-retrain)", "src/ml/train_forecast_v10.py"):
+                logger.error("[ERROR] El reentrenamiento automático falló. Abortando.")
+                sys.exit(1)
+            if not run_script("Validar forecast v10 (post-retrain)", "src/ml/validate_forecast_v10.py", []):
+                logger.error("[ERROR] Los artefactos operativos no son publicables. Abortando.")
+                sys.exit(1)
+        else:
+            logger.error("[ERROR] Los artefactos operativos no son publicables. Abortando.")
+            sys.exit(1)
 
     logger.info("\n── FASE 6b: Recálculo causal v8")
     if not run_script("Actualizar contrafactual v8 --skip-cv", "src/ml/train_model_v8.py", ["--skip-cv"]):

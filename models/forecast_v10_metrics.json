@@ -1,53 +1,375 @@
 {
   "target_NO2_zbe_d1": {
     "model_version": "forecast_v10",
+    "pipeline_revision": "v11",
+    "production_method": "ensemble",
+    "quality_gate": "passed",
+    "prediction_mode": "residual_ensemble",
+    "forecast_horizon_days": 1,
+    "feature_variant": "without_target_calendar",
+    "uses_gv_features": false,
+    "n_features": 135,
+    "weights": {
+      "lightgbm": 0.12950057736252787,
+      "extra_trees": 1.1179672930159547e-16,
+      "ridge": 0.8704994226374719
+    },
+    "persistence_weight": 1.0,
+    "cv_rmse": 1.528,
+    "cv_mae": 1.1896,
+    "cv_r2": 0.5349,
+    "cv_mape": 17.8,
+    "cv_persistence_rmse": 1.9178,
+    "cv_skill_vs_persistence": 0.2033,
+    "cv_directional_accuracy": 0.6519,
+    "cv_fold_rmse": [
+      1.6834,
+      1.4773,
+      1.4099
+    ],
+    "cv_fold_rmse_std": 0.1164,
+    "test_rmse": 1.4303,
+    "test_mae": 1.1125,
+    "test_r2": 0.6664,
+    "test_bias": -0.2519,
+    "test_episode_p85_rmse": 2.2768,
+    "test_persistence_rmse": 1.8686,
+    "test_skill_vs_persistence": 0.2345,
+    "test_directional_accuracy": 0.5669,
+    "interval_method": "asymmetric_normalized_conformal_90",
+    "interval_half_width_90": 3.119,
+    "interval_relative_half_width_90": 0.5883,
+    "interval_lower_relative_90": 0.5028,
+    "interval_upper_relative_90": 0.5822,
+    "interval_min_abs_90": 1.0,
+    "interval_calibration_quantile": 0.95,
+    "cv_interval_coverage_90": 0.9259,
+    "test_interval_coverage_90": 0.9921,
+    "n_test": 127,
+    "test_start": "2026-08-05",
+    "test_end": "2026-12-09",
+    "backtest_windows": [
+      {
+        "fold": 1,
+        "start": "2025-11-23",
+        "end": "2026-01-06"
+      },
+      {
+        "fold": 2,
+        "start": "2026-01-07",
+        "end": "2026-02-20"
+      },
+      {
+        "fold": 3,
+        "start": "2026-02-21",
+        "end": "2026-04-06"
+      },
+      {
+        "fold": 4,
+        "start": "2026-04-07",
+        "end": "2026-05-21"
+      },
+      {
+        "fold": 5,
+        "start": "2026-05-22",
+        "end": "2026-07-06"
+      }
+    ],
+    "top_features": [
+      {
+        "feature": "NO2_zbe_anomaly_7d",
+        "importance": 0.053956
+      },
+      {
+        "feature": "NO2_zbe",
+        "importance": 0.036153
+      },
+      {
+        "feature": "NO2_zbe_momentum_1d",
+        "importance": 0.032513
+      },
+      {
+        "feature": "exp_traffic_delta_d1",
+        "importance": 0.032128
+      },
+      {
+        "feature": "NO2_zbe_evening_ratio",
+        "importance": 0.029539
+      },
+      {
+        "feature": "snowfall",
+        "importance": 0.022793
+      },
+      {
+        "feature": "boundary_layer_height",
+        "importance": 0.020966
+      },
+      {
+        "feature": "exp_traffic_volume_d1",
+        "importance": 0.02065
+      },
+      {
+        "feature": "exp_traffic_recent_volume_d1",
+        "importance": 0.020185
+      },
+      {
+        "feature": "fc_wind_u_d1",
+        "importance": 0.019901
+      },
+      {
+        "feature": "NO2_spatial_grad",
+        "importance": 0.019048
+      },
+      {
+        "feature": "fc_wind_v_d1",
+        "importance": 0.017393
+      },
+      {
+        "feature": "NO2_out",
+        "importance": 0.016449
+      },
+      {
+        "feature": "fc_wind_direction_10m_d1",
+        "importance": 0.015837
+      },
+      {
+        "feature": "exp_traffic_occupancy_d1",
+        "importance": 0.015235
+      },
+      {
+        "feature": "cloud_cover",
+        "importance": 0.01374
+      },
+      {
+        "feature": "fc_HDD_d1",
+        "importance": 0.013621
+      },
+      {
+        "feature": "fc_dew_point_d1",
+        "importance": 0.01354
+      },
+      {
+        "feature": "blh_evening",
+        "importance": 0.013446
+      },
+      {
+        "feature": "traffic_volume_lag_1d",
+        "importance": 0.013402
+      }
+    ]
+  },
+  "target_NO2_out_d1": {
+    "model_version": "forecast_v10",
+    "pipeline_revision": "v11",
     "production_method": "ensemble",
     "quality_gate": "passed",
     "prediction_mode": "residual_ensemble",
     "forecast_horizon_days": 1,
     "feature_variant": "with_target_calendar",
-    "n_features": 105,
+    "uses_gv_features": true,
+    "n_features": 162,
     "weights": {
-      "lightgbm": 0.30000000000000004,
-      "extra_trees": 0.05,
-      "ridge": 0.65
+      "lightgbm": 1.0277489541673122e-16,
+      "extra_trees": 0.34436382921402797,
+      "ridge": 0.6556361707859709
     },
     "persistence_weight": 1.0,
-    "cv_rmse": 1.5681,
-    "cv_mae": 1.1852,
-    "cv_r2": 0.4282,
-    "cv_mape": 18.28,
-    "cv_persistence_rmse": 1.8992,
-    "cv_skill_vs_persistence": 0.1744,
-    "cv_directional_accuracy": 0.5852,
+    "cv_rmse": 2.08,
+    "cv_mae": 1.4774,
+    "cv_r2": 0.6447,
+    "cv_mape": 18.5,
+    "cv_persistence_rmse": 2.7877,
+    "cv_skill_vs_persistence": 0.2539,
+    "cv_directional_accuracy": 0.6889,
     "cv_fold_rmse": [
-      2.5504,
-      1.9308,
-      1.748,
-      1.5293,
-      1.3448
+      1.3478,
+      1.8342,
+      2.7925
     ],
-    "cv_fold_rmse_std": 0.415,
-    "test_rmse": 1.5067,
-    "test_mae": 1.1154,
-    "test_r2": 0.6308,
-    "test_persistence_rmse": 1.8471,
-    "test_skill_vs_persistence": 0.1843,
-    "test_directional_accuracy": 0.576,
-    "interval_method": "conservative_rolling_conformal_90",
-    "interval_half_width_90": 3.8196,
-    "interval_relative_half_width_90": 0.6364,
+    "cv_fold_rmse_std": 0.6002,
+    "test_rmse": 1.8046,
+    "test_mae": 1.4636,
+    "test_r2": 0.5631,
+    "test_bias": 0.0126,
+    "test_episode_p85_rmse": 2.5241,
+    "test_persistence_rmse": 2.4961,
+    "test_skill_vs_persistence": 0.2771,
+    "test_directional_accuracy": 0.6508,
+    "interval_method": "asymmetric_normalized_conformal_90",
+    "interval_half_width_90": 4.841,
+    "interval_relative_half_width_90": 0.6536,
+    "interval_lower_relative_90": 0.3757,
+    "interval_upper_relative_90": 0.6536,
     "interval_min_abs_90": 1.0,
     "interval_calibration_quantile": 0.95,
-    "cv_interval_coverage_90": 0.9378,
-    "test_interval_coverage_90": 0.992,
-    "n_test": 125,
-    "test_start": "2026-08-04",
-    "test_end": "2026-12-06",
+    "cv_interval_coverage_90": 0.9259,
+    "test_interval_coverage_90": 0.9921,
+    "n_test": 126,
+    "test_start": "2026-08-06",
+    "test_end": "2026-12-09",
     "backtest_windows": [
       {
         "fold": 1,
-        "start": "2025-11-27",
+        "start": "2025-11-28",
+        "end": "2026-01-11"
+      },
+      {
+        "fold": 2,
+        "start": "2026-01-12",
+        "end": "2026-02-25"
+      },
+      {
+        "fold": 3,
+        "start": "2026-02-26",
+        "end": "2026-04-12"
+      },
+      {
+        "fold": 4,
+        "start": "2026-04-13",
+        "end": "2026-05-27"
+      },
+      {
+        "fold": 5,
+        "start": "2026-05-28",
+        "end": "2026-07-11"
+      }
+    ],
+    "top_features": [
+      {
+        "feature": "NO2_out_anomaly_7d",
+        "importance": 0.037722
+      },
+      {
+        "feature": "fc_vapour_pressure_deficit_d1",
+        "importance": 0.03591
+      },
+      {
+        "feature": "NO2_out",
+        "importance": 0.033421
+      },
+      {
+        "feature": "d1_workday_transition",
+        "importance": 0.030942
+      },
+      {
+        "feature": "NO2_spatial_grad",
+        "importance": 0.022087
+      },
+      {
+        "feature": "es_domingo",
+        "importance": 0.017498
+      },
+      {
+        "feature": "exp_traffic_delta_d1",
+        "importance": 0.016497
+      },
+      {
+        "feature": "fc_wind_gusts_delta_d1",
+        "importance": 0.015718
+      },
+      {
+        "feature": "exp_traffic_volume_d1",
+        "importance": 0.015374
+      },
+      {
+        "feature": "NO2_zbe_momentum_1d",
+        "importance": 0.013807
+      },
+      {
+        "feature": "air_stations_valid_out",
+        "importance": 0.012647
+      },
+      {
+        "feature": "NO2_zbe_anomaly_7d",
+        "importance": 0.012575
+      },
+      {
+        "feature": "d1_doy_cos",
+        "importance": 0.012319
+      },
+      {
+        "feature": "NO2_out_evening_ratio",
+        "importance": 0.012316
+      },
+      {
+        "feature": "NO2_out_lag_1d",
+        "importance": 0.012044
+      },
+      {
+        "feature": "NO2_out_roll_max_30d",
+        "importance": 0.011324
+      },
+      {
+        "feature": "fc_wind_delta_d1",
+        "importance": 0.011264
+      },
+      {
+        "feature": "fc_temp_morning_d1",
+        "importance": 0.011107
+      },
+      {
+        "feature": "NO2_zbe",
+        "importance": 0.010878
+      },
+      {
+        "feature": "fc_HDD_delta_d1",
+        "importance": 0.010821
+      }
+    ]
+  },
+  "target_PM10_zbe_d1": {
+    "model_version": "forecast_v10",
+    "pipeline_revision": "v11",
+    "production_method": "ensemble",
+    "quality_gate": "passed",
+    "prediction_mode": "residual_ensemble",
+    "forecast_horizon_days": 1,
+    "feature_variant": "without_target_calendar",
+    "uses_gv_features": false,
+    "n_features": 135,
+    "weights": {
+      "lightgbm": 6.559649304727723e-17,
+      "extra_trees": 0.5058788008660134,
+      "ridge": 0.4884571880191064
+    },
+    "persistence_weight": 1.0,
+    "cv_rmse": 3.8091,
+    "cv_mae": 2.813,
+    "cv_r2": 0.6839,
+    "cv_mape": 20.94,
+    "cv_persistence_rmse": 5.422,
+    "cv_skill_vs_persistence": 0.2975,
+    "cv_directional_accuracy": 0.7037,
+    "cv_fold_rmse": [
+      4.6294,
+      3.8947,
+      2.6322
+    ],
+    "cv_fold_rmse_std": 0.8248,
+    "test_rmse": 2.0874,
+    "test_mae": 1.6782,
+    "test_r2": 0.7399,
+    "test_bias": 0.7082,
+    "test_episode_p85_rmse": 2.2441,
+    "test_persistence_rmse": 3.2789,
+    "test_skill_vs_persistence": 0.3634,
+    "test_directional_accuracy": 0.6587,
+    "interval_method": "asymmetric_normalized_conformal_90",
+    "interval_half_width_90": 9.7627,
+    "interval_relative_half_width_90": 0.4623,
+    "interval_lower_relative_90": 0.4039,
+    "interval_upper_relative_90": 0.4572,
+    "interval_min_abs_90": 1.0,
+    "interval_calibration_quantile": 0.95,
+    "cv_interval_coverage_90": 0.9259,
+    "test_interval_coverage_90": 0.9524,
+    "n_test": 126,
+    "test_start": "2026-08-06",
+    "test_end": "2026-12-09",
+    "backtest_windows": [
+      {
+        "fold": 1,
+        "start": "2025-11-24",
         "end": "2026-01-10"
       },
       {
@@ -68,137 +390,777 @@
       {
         "fold": 5,
         "start": "2026-05-26",
-        "end": "2026-07-14"
+        "end": "2026-07-09"
       }
     ],
     "top_features": [
       {
-        "feature": "NO2_zbe",
-        "importance": 0.104665
+        "feature": "PM10_zbe_intraday_slope",
+        "importance": 0.106236
       },
       {
-        "feature": "NO2_out",
-        "importance": 0.038495
+        "feature": "PM10_out_intraday_slope",
+        "importance": 0.101339
       },
       {
-        "feature": "exp_traffic_recent_volume_d1",
-        "importance": 0.024951
+        "feature": "PM10_out_evening_ratio",
+        "importance": 0.056977
       },
       {
-        "feature": "fc_HDD_d1",
-        "importance": 0.024447
+        "feature": "PM10_zbe_evening_ratio",
+        "importance": 0.047799
       },
       {
-        "feature": "exp_traffic_volume_d1",
-        "importance": 0.024091
+        "feature": "fc_temp_range_d1",
+        "importance": 0.0312
       },
       {
-        "feature": "fc_wind_gusts_10m_d1",
-        "importance": 0.020712
+        "feature": "PM10_zbe",
+        "importance": 0.031027
       },
       {
-        "feature": "traffic_volume",
-        "importance": 0.020337
+        "feature": "PM10_out",
+        "importance": 0.023302
       },
       {
-        "feature": "fc_dew_point_d1",
-        "importance": 0.020294
+        "feature": "PM2.5_out",
+        "importance": 0.013379
       },
       {
-        "feature": "fc_wind_speed_10m_d1",
-        "importance": 0.018647
+        "feature": "ICA_zbe",
+        "importance": 0.012878
       },
       {
-        "feature": "fc_wind_v_d1",
-        "importance": 0.018587
+        "feature": "PM10_zbe_evening_3h",
+        "importance": 0.012103
       },
       {
-        "feature": "fc_wind_direction_10m_d1",
-        "importance": 0.017954
+        "feature": "PM10_zbe_anomaly_7d",
+        "importance": 0.011665
       },
       {
-        "feature": "boundary_layer_height",
-        "importance": 0.016833
+        "feature": "fc_wind_morning_d1",
+        "importance": 0.011551
       },
       {
-        "feature": "fc_sunshine_duration_d1",
-        "importance": 0.016785
+        "feature": "PM2.5_zbe",
+        "importance": 0.011139
       },
       {
-        "feature": "traffic_volume_lag_1d",
-        "importance": 0.016264
+        "feature": "ICA_out",
+        "importance": 0.011015
       },
       {
-        "feature": "fc_cloud_cover_d1",
-        "importance": 0.016245
+        "feature": "exp_traffic_occupancy_d1",
+        "importance": 0.010925
       },
       {
-        "feature": "d1_is_weekend",
-        "importance": 0.015898
+        "feature": "PM10_out_lag_1d",
+        "importance": 0.010721
       },
       {
-        "feature": "sunshine_duration",
-        "importance": 0.015601
+        "feature": "PM10_zbe_momentum_1d",
+        "importance": 0.010473
       },
       {
-        "feature": "cloud_cover",
-        "importance": 0.015321
+        "feature": "PM10_zbe_lag_1d",
+        "importance": 0.010361
       },
       {
-        "feature": "NO2_zbe_lag_3d",
-        "importance": 0.014653
+        "feature": "HDD_lag_7d",
+        "importance": 0.010288
       },
       {
-        "feature": "temp_range",
-        "importance": 0.013656
+        "feature": "PM10_out_evening_3h",
+        "importance": 0.01008
       }
     ]
   },
-  "target_NO2_out_d1": {
+  "target_PM10_out_d1": {
     "model_version": "forecast_v10",
+    "pipeline_revision": "v11",
     "production_method": "ensemble",
     "quality_gate": "passed",
     "prediction_mode": "residual_ensemble",
     "forecast_horizon_days": 1,
     "feature_variant": "without_target_calendar",
-    "n_features": 97,
+    "uses_gv_features": false,
+    "n_features": 135,
     "weights": {
-      "lightgbm": 0.0,
-      "extra_trees": 0.30000000000000004,
-      "ridge": 0.7000000000000001
+      "lightgbm": 0.004879025231290709,
+      "extra_trees": 0.4922100543118673,
+      "ridge": 0.4710702427247128
     },
     "persistence_weight": 1.0,
-    "cv_rmse": 2.3025,
-    "cv_mae": 1.6499,
-    "cv_r2": 0.5356,
-    "cv_mape": 20.57,
-    "cv_persistence_rmse": 2.6194,
-    "cv_skill_vs_persistence": 0.121,
-    "cv_directional_accuracy": 0.5704,
+    "cv_rmse": 3.185,
+    "cv_mae": 2.3369,
+    "cv_r2": 0.6753,
+    "cv_mape": 20.31,
+    "cv_persistence_rmse": 4.6065,
+    "cv_skill_vs_persistence": 0.3086,
+    "cv_directional_accuracy": 0.7259,
     "cv_fold_rmse": [
-      2.441,
-      2.1799,
-      1.5544,
-      2.1117,
-      2.9437
+      3.7452,
+      3.2066,
+      2.4746
     ],
-    "cv_fold_rmse_std": 0.4529,
-    "test_rmse": 1.8393,
-    "test_mae": 1.465,
-    "test_r2": 0.5426,
-    "test_persistence_rmse": 2.4803,
-    "test_skill_vs_persistence": 0.2584,
-    "test_directional_accuracy": 0.616,
-    "interval_method": "conservative_rolling_conformal_90",
-    "interval_half_width_90": 5.6586,
-    "interval_relative_half_width_90": 0.6788,
+    "cv_fold_rmse_std": 0.5207,
+    "test_rmse": 2.1118,
+    "test_mae": 1.6958,
+    "test_r2": 0.7406,
+    "test_bias": 0.753,
+    "test_episode_p85_rmse": 2.9523,
+    "test_persistence_rmse": 3.4435,
+    "test_skill_vs_persistence": 0.3867,
+    "test_directional_accuracy": 0.6349,
+    "interval_method": "asymmetric_normalized_conformal_90",
+    "interval_half_width_90": 7.2778,
+    "interval_relative_half_width_90": 0.5111,
+    "interval_lower_relative_90": 0.4506,
+    "interval_upper_relative_90": 0.4788,
     "interval_min_abs_90": 1.0,
     "interval_calibration_quantile": 0.95,
-    "cv_interval_coverage_90": 0.96,
-    "test_interval_coverage_90": 0.992,
-    "n_test": 125,
-    "test_start": "2026-08-04",
-    "test_end": "2026-12-06",
+    "cv_interval_coverage_90": 0.9259,
+    "test_interval_coverage_90": 0.9603,
+    "n_test": 126,
+    "test_start": "2026-08-06",
+    "test_end": "2026-12-09",
+    "backtest_windows": [
+      {
+        "fold": 1,
+        "start": "2025-11-24",
+        "end": "2026-01-10"
+      },
+      {
+        "fold": 2,
+        "start": "2026-01-11",
+        "end": "2026-02-24"
+      },
+      {
+        "fold": 3,
+        "start": "2026-02-25",
+        "end": "2026-04-10"
+      },
+      {
+        "fold": 4,
+        "start": "2026-04-11",
+        "end": "2026-05-25"
+      },
+      {
+        "fold": 5,
+        "start": "2026-05-26",
+        "end": "2026-07-09"
+      }
+    ],
+    "top_features": [
+      {
+        "feature": "PM10_out_intraday_slope",
+        "importance": 0.145414
+      },
+      {
+        "feature": "PM10_out_evening_ratio",
+        "importance": 0.079948
+      },
+      {
+        "feature": "PM10_zbe_intraday_slope",
+        "importance": 0.058851
+      },
+      {
+        "feature": "PM10_out",
+        "importance": 0.03266
+      },
+      {
+        "feature": "PM10_zbe_evening_ratio",
+        "importance": 0.030147
+      },
+      {
+        "feature": "fc_temp_range_d1",
+        "importance": 0.024439
+      },
+      {
+        "feature": "PM2.5_out",
+        "importance": 0.02088
+      },
+      {
+        "feature": "PM2.5_zbe",
+        "importance": 0.017012
+      },
+      {
+        "feature": "PM10_out_anomaly_7d",
+        "importance": 0.01595
+      },
+      {
+        "feature": "ICA_out",
+        "importance": 0.014743
+      },
+      {
+        "feature": "PM10_spatial_grad",
+        "importance": 0.013874
+      },
+      {
+        "feature": "PM10_zbe",
+        "importance": 0.013326
+      },
+      {
+        "feature": "PM10_out_lag_1d",
+        "importance": 0.012886
+      },
+      {
+        "feature": "PM10_zbe_evening_3h",
+        "importance": 0.011841
+      },
+      {
+        "feature": "ICA_zbe",
+        "importance": 0.011087
+      },
+      {
+        "feature": "fc_wind_morning_d1",
+        "importance": 0.010488
+      },
+      {
+        "feature": "exp_traffic_occupancy_d1",
+        "importance": 0.009436
+      },
+      {
+        "feature": "PM10_out_evening_3h",
+        "importance": 0.00936
+      },
+      {
+        "feature": "fc_stagnation_hours_d1",
+        "importance": 0.009204
+      },
+      {
+        "feature": "HDD_lag_7d",
+        "importance": 0.008819
+      }
+    ]
+  },
+  "target_PM2.5_zbe_d1": {
+    "model_version": "forecast_v10",
+    "pipeline_revision": "v11",
+    "production_method": "ensemble",
+    "quality_gate": "passed",
+    "prediction_mode": "residual_ensemble",
+    "forecast_horizon_days": 1,
+    "feature_variant": "without_target_calendar",
+    "uses_gv_features": false,
+    "n_features": 134,
+    "weights": {
+      "lightgbm": 0.2540870661794544,
+      "extra_trees": 0.28850759058927977,
+      "ridge": 0.45740534323126564
+    },
+    "persistence_weight": 1.0,
+    "cv_rmse": 2.0141,
+    "cv_mae": 1.4381,
+    "cv_r2": 0.7338,
+    "cv_mape": 17.13,
+    "cv_persistence_rmse": 3.1135,
+    "cv_skill_vs_persistence": 0.3531,
+    "cv_directional_accuracy": 0.6667,
+    "cv_fold_rmse": [
+      2.4645,
+      1.8445,
+      1.6414
+    ],
+    "cv_fold_rmse_std": 0.3501,
+    "test_rmse": 1.6631,
+    "test_mae": 1.3461,
+    "test_r2": 0.7208,
+    "test_bias": 0.7927,
+    "test_episode_p85_rmse": 1.7984,
+    "test_persistence_rmse": 2.6153,
+    "test_skill_vs_persistence": 0.3641,
+    "test_directional_accuracy": 0.6746,
+    "interval_method": "asymmetric_normalized_conformal_90",
+    "interval_half_width_90": 4.0648,
+    "interval_relative_half_width_90": 0.4862,
+    "interval_lower_relative_90": 0.4237,
+    "interval_upper_relative_90": 0.4058,
+    "interval_min_abs_90": 1.0,
+    "interval_calibration_quantile": 0.95,
+    "cv_interval_coverage_90": 0.9259,
+    "test_interval_coverage_90": 0.9206,
+    "n_test": 126,
+    "test_start": "2026-08-06",
+    "test_end": "2026-12-09",
+    "backtest_windows": [
+      {
+        "fold": 1,
+        "start": "2025-11-24",
+        "end": "2026-01-10"
+      },
+      {
+        "fold": 2,
+        "start": "2026-01-11",
+        "end": "2026-02-24"
+      },
+      {
+        "fold": 3,
+        "start": "2026-02-25",
+        "end": "2026-04-10"
+      },
+      {
+        "fold": 4,
+        "start": "2026-04-11",
+        "end": "2026-05-25"
+      },
+      {
+        "fold": 5,
+        "start": "2026-05-26",
+        "end": "2026-07-09"
+      }
+    ],
+    "top_features": [
+      {
+        "feature": "PM2.5_out_intraday_slope",
+        "importance": 0.167998
+      },
+      {
+        "feature": "PM2.5_zbe_evening_ratio",
+        "importance": 0.064962
+      },
+      {
+        "feature": "PM2.5_out_evening_ratio",
+        "importance": 0.047181
+      },
+      {
+        "feature": "fc_temp_range_d1",
+        "importance": 0.033769
+      },
+      {
+        "feature": "PM2.5_zbe",
+        "importance": 0.03138
+      },
+      {
+        "feature": "PM2.5_out",
+        "importance": 0.023259
+      },
+      {
+        "feature": "PM10_out",
+        "importance": 0.020135
+      },
+      {
+        "feature": "ICA_zbe",
+        "importance": 0.015427
+      },
+      {
+        "feature": "fc_wind_morning_d1",
+        "importance": 0.014108
+      },
+      {
+        "feature": "cloud_cover",
+        "importance": 0.013544
+      },
+      {
+        "feature": "exp_traffic_occupancy_d1",
+        "importance": 0.012638
+      },
+      {
+        "feature": "PM2.5_zbe_momentum_1d",
+        "importance": 0.012532
+      },
+      {
+        "feature": "wind_evening",
+        "importance": 0.012272
+      },
+      {
+        "feature": "fc_relative_humidity_2m_d1",
+        "importance": 0.01222
+      },
+      {
+        "feature": "blh_evening",
+        "importance": 0.012074
+      },
+      {
+        "feature": "vapour_pressure_deficit",
+        "importance": 0.011828
+      },
+      {
+        "feature": "PM2.5_zbe_anomaly_7d",
+        "importance": 0.011385
+      },
+      {
+        "feature": "fc_stagnation_hours_d1",
+        "importance": 0.01136
+      },
+      {
+        "feature": "PM2.5_out_lag_1d",
+        "importance": 0.011045
+      },
+      {
+        "feature": "PM2.5_zbe_lag_1d",
+        "importance": 0.010564
+      }
+    ]
+  },
+  "target_PM2.5_out_d1": {
+    "model_version": "forecast_v10",
+    "pipeline_revision": "v11",
+    "production_method": "ensemble",
+    "quality_gate": "passed",
+    "prediction_mode": "residual_ensemble",
+    "forecast_horizon_days": 1,
+    "feature_variant": "with_target_calendar",
+    "uses_gv_features": false,
+    "n_features": 149,
+    "weights": {
+      "lightgbm": 0.0028749119450072525,
+      "extra_trees": 0.5131406173721512,
+      "ridge": 0.48398447068284167
+    },
+    "persistence_weight": 1.0,
+    "cv_rmse": 2.1789,
+    "cv_mae": 1.5698,
+    "cv_r2": 0.7229,
+    "cv_mape": 18.01,
+    "cv_persistence_rmse": 3.3607,
+    "cv_skill_vs_persistence": 0.3516,
+    "cv_directional_accuracy": 0.7111,
+    "cv_fold_rmse": [
+      2.6121,
+      2.0589,
+      1.7835
+    ],
+    "cv_fold_rmse_std": 0.3446,
+    "test_rmse": 1.7901,
+    "test_mae": 1.4193,
+    "test_r2": 0.7429,
+    "test_bias": 0.694,
+    "test_episode_p85_rmse": 2.5653,
+    "test_persistence_rmse": 2.9321,
+    "test_skill_vs_persistence": 0.3895,
+    "test_directional_accuracy": 0.7063,
+    "interval_method": "asymmetric_normalized_conformal_90",
+    "interval_half_width_90": 4.2132,
+    "interval_relative_half_width_90": 0.5197,
+    "interval_lower_relative_90": 0.4541,
+    "interval_upper_relative_90": 0.4008,
+    "interval_min_abs_90": 1.0,
+    "interval_calibration_quantile": 0.95,
+    "cv_interval_coverage_90": 0.9259,
+    "test_interval_coverage_90": 0.9127,
+    "n_test": 126,
+    "test_start": "2026-08-06",
+    "test_end": "2026-12-09",
+    "backtest_windows": [
+      {
+        "fold": 1,
+        "start": "2025-11-24",
+        "end": "2026-01-10"
+      },
+      {
+        "fold": 2,
+        "start": "2026-01-11",
+        "end": "2026-02-24"
+      },
+      {
+        "fold": 3,
+        "start": "2026-02-25",
+        "end": "2026-04-10"
+      },
+      {
+        "fold": 4,
+        "start": "2026-04-11",
+        "end": "2026-05-25"
+      },
+      {
+        "fold": 5,
+        "start": "2026-05-26",
+        "end": "2026-07-09"
+      }
+    ],
+    "top_features": [
+      {
+        "feature": "PM2.5_out_intraday_slope",
+        "importance": 0.150935
+      },
+      {
+        "feature": "PM2.5_out_evening_ratio",
+        "importance": 0.074062
+      },
+      {
+        "feature": "PM2.5_zbe_evening_ratio",
+        "importance": 0.048302
+      },
+      {
+        "feature": "PM2.5_out",
+        "importance": 0.033626
+      },
+      {
+        "feature": "fc_temp_range_d1",
+        "importance": 0.023873
+      },
+      {
+        "feature": "PM10_out",
+        "importance": 0.02327
+      },
+      {
+        "feature": "PM2.5_zbe",
+        "importance": 0.021359
+      },
+      {
+        "feature": "ICA_out",
+        "importance": 0.018202
+      },
+      {
+        "feature": "PM2.5_out_lag_1d",
+        "importance": 0.015477
+      },
+      {
+        "feature": "fc_stagnation_hours_d1",
+        "importance": 0.013846
+      },
+      {
+        "feature": "fc_wind_morning_d1",
+        "importance": 0.012712
+      },
+      {
+        "feature": "ICA_zbe",
+        "importance": 0.012117
+      },
+      {
+        "feature": "cloud_cover",
+        "importance": 0.011553
+      },
+      {
+        "feature": "PM2.5_spatial_grad",
+        "importance": 0.011118
+      },
+      {
+        "feature": "blh_evening",
+        "importance": 0.01082
+      },
+      {
+        "feature": "fc_relative_humidity_2m_d1",
+        "importance": 0.010607
+      },
+      {
+        "feature": "exp_traffic_occupancy_d1",
+        "importance": 0.010297
+      },
+      {
+        "feature": "fc_rh_delta_d1",
+        "importance": 0.010191
+      },
+      {
+        "feature": "PM2.5_out_anomaly_7d",
+        "importance": 0.009793
+      },
+      {
+        "feature": "HDD_lag_7d",
+        "importance": 0.009554
+      }
+    ]
+  },
+  "target_NO2_zbe_d2": {
+    "model_version": "forecast_v10",
+    "pipeline_revision": "v11",
+    "production_method": "ensemble",
+    "quality_gate": "passed",
+    "prediction_mode": "residual_ensemble",
+    "forecast_horizon_days": 2,
+    "feature_variant": "without_target_calendar",
+    "uses_gv_features": false,
+    "n_features": 134,
+    "weights": {
+      "lightgbm": 0.05553194854943999,
+      "extra_trees": 0.3603853362241702,
+      "ridge": 0.5840827152263898
+    },
+    "persistence_weight": 1.0,
+    "cv_rmse": 1.6556,
+    "cv_mae": 1.3081,
+    "cv_r2": 0.416,
+    "cv_mape": 18.57,
+    "cv_persistence_rmse": 2.1031,
+    "cv_skill_vs_persistence": 0.2128,
+    "cv_directional_accuracy": 0.6,
+    "cv_fold_rmse": [
+      1.8428,
+      1.7244,
+      1.3616
+    ],
+    "cv_fold_rmse_std": 0.2047,
+    "test_rmse": 1.7645,
+    "test_mae": 1.301,
+    "test_r2": 0.486,
+    "test_bias": -0.6435,
+    "test_episode_p85_rmse": 3.3846,
+    "test_persistence_rmse": 2.1773,
+    "test_skill_vs_persistence": 0.1896,
+    "test_directional_accuracy": 0.6429,
+    "interval_method": "asymmetric_normalized_conformal_90",
+    "interval_half_width_90": 3.3237,
+    "interval_relative_half_width_90": 0.7321,
+    "interval_lower_relative_90": 0.5242,
+    "interval_upper_relative_90": 0.7321,
+    "interval_min_abs_90": 1.0,
+    "interval_calibration_quantile": 0.95,
+    "cv_interval_coverage_90": 0.9259,
+    "test_interval_coverage_90": 0.9841,
+    "n_test": 126,
+    "test_start": "2026-08-05",
+    "test_end": "2026-12-08",
+    "backtest_windows": [
+      {
+        "fold": 1,
+        "start": "2025-11-24",
+        "end": "2026-01-07"
+      },
+      {
+        "fold": 2,
+        "start": "2026-01-08",
+        "end": "2026-02-21"
+      },
+      {
+        "fold": 3,
+        "start": "2026-02-22",
+        "end": "2026-04-07"
+      },
+      {
+        "fold": 4,
+        "start": "2026-04-08",
+        "end": "2026-05-22"
+      },
+      {
+        "fold": 5,
+        "start": "2026-05-23",
+        "end": "2026-07-07"
+      }
+    ],
+    "top_features": [
+      {
+        "feature": "NO2_zbe_anomaly_7d",
+        "importance": 0.084329
+      },
+      {
+        "feature": "NO2_zbe",
+        "importance": 0.057205
+      },
+      {
+        "feature": "exp_traffic_delta_d2",
+        "importance": 0.040456
+      },
+      {
+        "feature": "exp_traffic_recent_volume_d2",
+        "importance": 0.029217
+      },
+      {
+        "feature": "NO2_zbe_momentum_1d",
+        "importance": 0.027509
+      },
+      {
+        "feature": "exp_traffic_volume_d2",
+        "importance": 0.02333
+      },
+      {
+        "feature": "NO2_out_anomaly_7d",
+        "importance": 0.019508
+      },
+      {
+        "feature": "NO2_out",
+        "importance": 0.01921
+      },
+      {
+        "feature": "fc_HDD_d2",
+        "importance": 0.015283
+      },
+      {
+        "feature": "exp_traffic_recent_occupancy_d2",
+        "importance": 0.014894
+      },
+      {
+        "feature": "wind_v",
+        "importance": 0.013856
+      },
+      {
+        "feature": "NO2_out_roll_max_30d",
+        "importance": 0.013531
+      },
+      {
+        "feature": "fc_dew_point_d2",
+        "importance": 0.012623
+      },
+      {
+        "feature": "fc_temp_range_d2",
+        "importance": 0.012587
+      },
+      {
+        "feature": "traffic_volume",
+        "importance": 0.012288
+      },
+      {
+        "feature": "NO2_spatial_grad",
+        "importance": 0.012117
+      },
+      {
+        "feature": "traffic_zbe_vol_per_sensor",
+        "importance": 0.012036
+      },
+      {
+        "feature": "fc_wind_u_d2",
+        "importance": 0.011922
+      },
+      {
+        "feature": "traffic_load",
+        "importance": 0.011884
+      },
+      {
+        "feature": "HDD",
+        "importance": 0.011751
+      }
+    ]
+  },
+  "target_NO2_out_d2": {
+    "model_version": "forecast_v10",
+    "pipeline_revision": "v11",
+    "production_method": "ensemble",
+    "quality_gate": "passed",
+    "prediction_mode": "residual_ensemble",
+    "forecast_horizon_days": 2,
+    "feature_variant": "without_target_calendar",
+    "uses_gv_features": true,
+    "n_features": 146,
+    "weights": {
+      "lightgbm": 0.3284317297161705,
+      "extra_trees": 0.0,
+      "ridge": 0.6346691572351667
+    },
+    "persistence_weight": 0.925,
+    "cv_rmse": 2.8403,
+    "cv_mae": 1.8106,
+    "cv_r2": 0.3372,
+    "cv_mape": 22.35,
+    "cv_persistence_rmse": 3.8431,
+    "cv_skill_vs_persistence": 0.2609,
+    "cv_directional_accuracy": 0.7037,
+    "cv_fold_rmse": [
+      1.8039,
+      2.2538,
+      3.9226
+    ],
+    "cv_fold_rmse_std": 0.9114,
+    "test_rmse": 1.9158,
+    "test_mae": 1.5191,
+    "test_r2": 0.5075,
+    "test_bias": -0.4578,
+    "test_episode_p85_rmse": 3.2698,
+    "test_persistence_rmse": 2.9904,
+    "test_skill_vs_persistence": 0.3593,
+    "test_directional_accuracy": 0.7063,
+    "interval_method": "asymmetric_normalized_conformal_90",
+    "interval_half_width_90": 7.5217,
+    "interval_relative_half_width_90": 0.9383,
+    "interval_lower_relative_90": 0.4597,
+    "interval_upper_relative_90": 0.9383,
+    "interval_min_abs_90": 1.0,
+    "interval_calibration_quantile": 0.95,
+    "cv_interval_coverage_90": 0.9259,
+    "test_interval_coverage_90": 1.0,
+    "n_test": 126,
+    "test_start": "2026-08-05",
+    "test_end": "2026-12-08",
     "backtest_windows": [
       {
         "fold": 1,
@@ -223,761 +1185,145 @@
       {
         "fold": 5,
         "start": "2026-05-29",
-        "end": "2026-07-16"
+        "end": "2026-07-12"
       }
     ],
     "top_features": [
       {
-        "feature": "NO2_out",
-        "importance": 0.102601
+        "feature": "NO2_out_anomaly_7d",
+        "importance": 0.075078
       },
       {
-        "feature": "NO2_zbe",
-        "importance": 0.044292
-      },
-      {
-        "feature": "fc_HDD_d1",
-        "importance": 0.043505
-      },
-      {
-        "feature": "exp_traffic_volume_d1",
-        "importance": 0.040407
-      },
-      {
-        "feature": "fc_wind_speed_10m_d1",
-        "importance": 0.036886
-      },
-      {
-        "feature": "fc_wind_gusts_10m_d1",
-        "importance": 0.033711
-      },
-      {
-        "feature": "fc_cloud_cover_d1",
-        "importance": 0.032645
-      },
-      {
-        "feature": "exp_traffic_recent_volume_d1",
-        "importance": 0.032195
-      },
-      {
-        "feature": "fc_relative_humidity_2m_d1",
-        "importance": 0.031745
-      },
-      {
-        "feature": "traffic_volume",
-        "importance": 0.023138
-      },
-      {
-        "feature": "traffic_volume_lag_1d",
-        "importance": 0.022362
-      },
-      {
-        "feature": "fc_sunshine_duration_d1",
-        "importance": 0.021082
-      },
-      {
-        "feature": "boundary_layer_height",
-        "importance": 0.019761
-      },
-      {
-        "feature": "traffic_volume_lag_14d",
-        "importance": 0.019549
-      },
-      {
-        "feature": "ventilation_index",
-        "importance": 0.017499
-      },
-      {
-        "feature": "fc_dew_point_d1",
-        "importance": 0.017255
-      },
-      {
-        "feature": "fc_wind_direction_10m_d1",
-        "importance": 0.015066
-      },
-      {
-        "feature": "ICA_out",
-        "importance": 0.013896
-      },
-      {
-        "feature": "temp_range",
-        "importance": 0.013597
-      },
-      {
-        "feature": "exp_traffic_recent_occupancy_d1",
-        "importance": 0.013071
-      }
-    ]
-  },
-  "target_PM10_zbe_d1": {
-    "model_version": "forecast_v10",
-    "production_method": "ensemble",
-    "quality_gate": "passed",
-    "prediction_mode": "residual_ensemble",
-    "forecast_horizon_days": 1,
-    "feature_variant": "without_target_calendar",
-    "n_features": 97,
-    "weights": {
-      "lightgbm": 0.0,
-      "extra_trees": 0.8500000000000001,
-      "ridge": 0.15000000000000002
-    },
-    "persistence_weight": 1.0,
-    "cv_rmse": 4.5809,
-    "cv_mae": 3.3305,
-    "cv_r2": 0.4864,
-    "cv_mape": 24.64,
-    "cv_persistence_rmse": 5.3556,
-    "cv_skill_vs_persistence": 0.1446,
-    "cv_directional_accuracy": 0.5926,
-    "cv_fold_rmse": [
-      3.4298,
-      3.5099,
-      5.9488,
-      3.9321,
-      3.2324
-    ],
-    "cv_fold_rmse_std": 0.9956,
-    "test_rmse": 2.8297,
-    "test_mae": 2.1973,
-    "test_r2": 0.5189,
-    "test_persistence_rmse": 3.2649,
-    "test_skill_vs_persistence": 0.1333,
-    "test_directional_accuracy": 0.6532,
-    "interval_method": "conservative_rolling_conformal_90",
-    "interval_half_width_90": 10.6073,
-    "interval_relative_half_width_90": 0.7316,
-    "interval_min_abs_90": 1.0,
-    "interval_calibration_quantile": 0.95,
-    "cv_interval_coverage_90": 0.9778,
-    "test_interval_coverage_90": 0.9919,
-    "n_test": 124,
-    "test_start": "2026-08-05",
-    "test_end": "2026-12-06",
-    "backtest_windows": [
-      {
-        "fold": 1,
-        "start": "2025-12-01",
-        "end": "2026-01-14"
-      },
-      {
-        "fold": 2,
-        "start": "2026-01-15",
-        "end": "2026-02-28"
-      },
-      {
-        "fold": 3,
-        "start": "2026-03-01",
-        "end": "2026-04-14"
-      },
-      {
-        "fold": 4,
-        "start": "2026-04-15",
-        "end": "2026-05-29"
-      },
-      {
-        "fold": 5,
-        "start": "2026-05-30",
-        "end": "2026-07-17"
-      }
-    ],
-    "top_features": [
-      {
-        "feature": "PM10_zbe",
-        "importance": 0.079029
-      },
-      {
-        "feature": "PM10_out",
-        "importance": 0.052301
-      },
-      {
-        "feature": "PM2.5_zbe",
-        "importance": 0.03344
-      },
-      {
-        "feature": "PM2.5_out",
-        "importance": 0.028876
-      },
-      {
-        "feature": "cloud_cover",
-        "importance": 0.025906
-      },
-      {
-        "feature": "PM10_zbe_lag_1d",
-        "importance": 0.025055
-      },
-      {
-        "feature": "wind_gusts_10m",
-        "importance": 0.023807
-      },
-      {
-        "feature": "wind_speed_10m",
-        "importance": 0.023718
-      },
-      {
-        "feature": "PM10_out_lag_1d",
-        "importance": 0.023208
-      },
-      {
-        "feature": "fc_sunshine_duration_d1",
-        "importance": 0.022231
-      },
-      {
-        "feature": "ICA_zbe",
-        "importance": 0.0222
-      },
-      {
-        "feature": "ICA_out",
-        "importance": 0.020591
-      },
-      {
-        "feature": "precipitation",
-        "importance": 0.018477
-      },
-      {
-        "feature": "rain",
-        "importance": 0.018066
-      },
-      {
-        "feature": "wind_v",
-        "importance": 0.016942
-      },
-      {
-        "feature": "fc_cloud_cover_d1",
-        "importance": 0.016916
-      },
-      {
-        "feature": "fc_wind_gusts_10m_d1",
-        "importance": 0.016003
-      },
-      {
-        "feature": "ventilation_index",
-        "importance": 0.015227
-      },
-      {
-        "feature": "exp_traffic_occupancy_d1",
-        "importance": 0.014865
-      },
-      {
-        "feature": "fc_wind_speed_10m_d1",
-        "importance": 0.014768
-      }
-    ]
-  },
-  "target_PM10_out_d1": {
-    "model_version": "forecast_v10",
-    "production_method": "ensemble",
-    "quality_gate": "passed",
-    "prediction_mode": "residual_ensemble",
-    "forecast_horizon_days": 1,
-    "feature_variant": "without_target_calendar",
-    "n_features": 97,
-    "weights": {
-      "lightgbm": 0.2,
-      "extra_trees": 0.7000000000000001,
-      "ridge": 0.1
-    },
-    "persistence_weight": 1.0,
-    "cv_rmse": 3.8651,
-    "cv_mae": 2.9297,
-    "cv_r2": 0.5082,
-    "cv_mape": 23.55,
-    "cv_persistence_rmse": 4.5962,
-    "cv_skill_vs_persistence": 0.1591,
-    "cv_directional_accuracy": 0.6222,
-    "cv_fold_rmse": [
-      3.6228,
-      2.9285,
-      5.1626,
-      2.6816,
-      3.1221
-    ],
-    "cv_fold_rmse_std": 0.8853,
-    "test_rmse": 2.885,
-    "test_mae": 2.2598,
-    "test_r2": 0.5219,
-    "test_persistence_rmse": 3.4537,
-    "test_skill_vs_persistence": 0.1647,
-    "test_directional_accuracy": 0.5806,
-    "interval_method": "conservative_rolling_conformal_90",
-    "interval_half_width_90": 7.5239,
-    "interval_relative_half_width_90": 0.677,
-    "interval_min_abs_90": 1.0,
-    "interval_calibration_quantile": 0.95,
-    "cv_interval_coverage_90": 0.96,
-    "test_interval_coverage_90": 0.9677,
-    "n_test": 124,
-    "test_start": "2026-08-05",
-    "test_end": "2026-12-06",
-    "backtest_windows": [
-      {
-        "fold": 1,
-        "start": "2025-12-01",
-        "end": "2026-01-14"
-      },
-      {
-        "fold": 2,
-        "start": "2026-01-15",
-        "end": "2026-02-28"
-      },
-      {
-        "fold": 3,
-        "start": "2026-03-01",
-        "end": "2026-04-14"
-      },
-      {
-        "fold": 4,
-        "start": "2026-04-15",
-        "end": "2026-05-29"
-      },
-      {
-        "fold": 5,
-        "start": "2026-05-30",
-        "end": "2026-07-17"
-      }
-    ],
-    "top_features": [
-      {
-        "feature": "PM10_out",
-        "importance": 0.067386
-      },
-      {
-        "feature": "PM2.5_out",
-        "importance": 0.049361
-      },
-      {
-        "feature": "ICA_out",
-        "importance": 0.041522
-      },
-      {
-        "feature": "PM2.5_zbe",
-        "importance": 0.027664
-      },
-      {
-        "feature": "PM10_out_lag_1d",
-        "importance": 0.027578
-      },
-      {
-        "feature": "ICA_zbe",
-        "importance": 0.023078
-      },
-      {
-        "feature": "PM10_zbe",
-        "importance": 0.022714
-      },
-      {
-        "feature": "wind_speed_10m",
-        "importance": 0.022128
-      },
-      {
-        "feature": "wind_gusts_10m",
-        "importance": 0.019921
-      },
-      {
-        "feature": "wind_v",
-        "importance": 0.018832
-      },
-      {
-        "feature": "fc_sunshine_duration_d1",
-        "importance": 0.018645
-      },
-      {
-        "feature": "temp_range",
-        "importance": 0.017953
-      },
-      {
-        "feature": "cloud_cover",
-        "importance": 0.01764
-      },
-      {
-        "feature": "fc_wind_gusts_10m_d1",
-        "importance": 0.017227
-      },
-      {
-        "feature": "exp_traffic_occupancy_d1",
-        "importance": 0.016472
+        "feature": "fc_vapour_pressure_deficit_d2",
+        "importance": 0.045209
       },
       {
         "feature": "NO2_out",
-        "importance": 0.016189
+        "importance": 0.038882
       },
       {
-        "feature": "fc_wind_speed_10m_d1",
-        "importance": 0.015515
+        "feature": "exp_traffic_delta_d2",
+        "importance": 0.032098
       },
       {
-        "feature": "ventilation_index",
-        "importance": 0.015225
+        "feature": "exp_traffic_volume_d2",
+        "importance": 0.031218
       },
       {
-        "feature": "rain",
-        "importance": 0.014857
+        "feature": "NO2_spatial_grad",
+        "importance": 0.022297
       },
       {
-        "feature": "precipitation",
-        "importance": 0.013606
-      }
-    ]
-  },
-  "target_PM2.5_zbe_d1": {
-    "model_version": "forecast_v10",
-    "production_method": "ensemble",
-    "quality_gate": "passed",
-    "prediction_mode": "residual_ensemble",
-    "forecast_horizon_days": 1,
-    "feature_variant": "without_target_calendar",
-    "n_features": 97,
-    "weights": {
-      "lightgbm": 0.0,
-      "extra_trees": 0.8,
-      "ridge": 0.2
-    },
-    "persistence_weight": 1.0,
-    "cv_rmse": 2.5921,
-    "cv_mae": 1.8801,
-    "cv_r2": 0.5698,
-    "cv_mape": 20.22,
-    "cv_persistence_rmse": 3.141,
-    "cv_skill_vs_persistence": 0.1748,
-    "cv_directional_accuracy": 0.5852,
-    "cv_fold_rmse": [
-      2.7965,
-      1.9905,
-      3.2869,
-      2.1068,
-      2.1215
-    ],
-    "cv_fold_rmse_std": 0.5013,
-    "test_rmse": 2.2582,
-    "test_mae": 1.7276,
-    "test_r2": 0.5006,
-    "test_persistence_rmse": 2.6461,
-    "test_skill_vs_persistence": 0.1466,
-    "test_directional_accuracy": 0.6048,
-    "interval_method": "conservative_rolling_conformal_90",
-    "interval_half_width_90": 4.8878,
-    "interval_relative_half_width_90": 0.6974,
-    "interval_min_abs_90": 1.0,
-    "interval_calibration_quantile": 0.95,
-    "cv_interval_coverage_90": 0.9467,
-    "test_interval_coverage_90": 0.9677,
-    "n_test": 124,
-    "test_start": "2026-08-05",
-    "test_end": "2026-12-06",
-    "backtest_windows": [
-      {
-        "fold": 1,
-        "start": "2025-12-01",
-        "end": "2026-01-14"
+        "feature": "fc_wind_delta_d2",
+        "importance": 0.021625
       },
       {
-        "fold": 2,
-        "start": "2026-01-15",
-        "end": "2026-02-28"
+        "feature": "gv_regional_no2_roll_mean_3d",
+        "importance": 0.018689
       },
       {
-        "fold": 3,
-        "start": "2026-03-01",
-        "end": "2026-04-14"
+        "feature": "fc_shortwave_radiation_d2",
+        "importance": 0.016741
       },
       {
-        "fold": 4,
-        "start": "2026-04-15",
-        "end": "2026-05-29"
-      },
-      {
-        "fold": 5,
-        "start": "2026-05-30",
-        "end": "2026-07-17"
-      }
-    ],
-    "top_features": [
-      {
-        "feature": "PM2.5_zbe",
-        "importance": 0.05452
-      },
-      {
-        "feature": "PM2.5_out",
-        "importance": 0.05089
-      },
-      {
-        "feature": "PM2.5_out_lag_1d",
-        "importance": 0.046275
-      },
-      {
-        "feature": "PM2.5_zbe_lag_1d",
-        "importance": 0.038923
+        "feature": "NO2_out_roll_max_30d",
+        "importance": 0.016287
       },
       {
         "feature": "ICA_out",
-        "importance": 0.032841
+        "importance": 0.016265
       },
       {
-        "feature": "PM10_out",
-        "importance": 0.029749
+        "feature": "fc_wind_gusts_10m_d2",
+        "importance": 0.013627
       },
       {
-        "feature": "fc_wind_gusts_10m_d1",
-        "importance": 0.029019
+        "feature": "fc_wind_gusts_delta_d2",
+        "importance": 0.013429
       },
       {
-        "feature": "ICA_zbe",
-        "importance": 0.027498
+        "feature": "fc_dew_point_d2",
+        "importance": 0.013203
       },
       {
-        "feature": "fc_wind_speed_10m_d1",
-        "importance": 0.024841
+        "feature": "fc_rh_delta_d2",
+        "importance": 0.012655
       },
       {
-        "feature": "cloud_cover",
-        "importance": 0.024003
+        "feature": "fc_cloud_cover_d2",
+        "importance": 0.012485
       },
       {
-        "feature": "wind_speed_10m",
-        "importance": 0.02225
+        "feature": "HDD",
+        "importance": 0.012225
       },
       {
-        "feature": "temp_range",
-        "importance": 0.021074
+        "feature": "fc_HDD_d2",
+        "importance": 0.012204
       },
       {
-        "feature": "wind_gusts_10m",
-        "importance": 0.018314
+        "feature": "fc_wind_speed_10m_d2",
+        "importance": 0.01189
       },
       {
-        "feature": "exp_traffic_occupancy_d1",
-        "importance": 0.016713
-      },
-      {
-        "feature": "ventilation_index",
-        "importance": 0.016078
-      },
-      {
-        "feature": "wind_v",
-        "importance": 0.014877
-      },
-      {
-        "feature": "PM10_zbe",
-        "importance": 0.014729
-      },
-      {
-        "feature": "NO2_out",
-        "importance": 0.014683
-      },
-      {
-        "feature": "fc_relative_humidity_2m_d1",
-        "importance": 0.012977
-      },
-      {
-        "feature": "sunshine_duration",
-        "importance": 0.012755
+        "feature": "NO2_out_momentum_1d",
+        "importance": 0.011845
       }
     ]
   },
-  "target_PM2.5_out_d1": {
+  "target_PM10_zbe_d2": {
     "model_version": "forecast_v10",
-    "production_method": "ensemble",
-    "quality_gate": "passed",
-    "prediction_mode": "residual_ensemble",
-    "forecast_horizon_days": 1,
-    "feature_variant": "with_target_calendar",
-    "n_features": 105,
-    "weights": {
-      "lightgbm": 0.2,
-      "extra_trees": 0.55,
-      "ridge": 0.25
-    },
-    "persistence_weight": 1.0,
-    "cv_rmse": 2.805,
-    "cv_mae": 2.0488,
-    "cv_r2": 0.5543,
-    "cv_mape": 21.67,
-    "cv_persistence_rmse": 3.367,
-    "cv_skill_vs_persistence": 0.1669,
-    "cv_directional_accuracy": 0.6,
-    "cv_fold_rmse": [
-      2.8847,
-      1.9584,
-      3.5114,
-      2.3249,
-      2.2585
-    ],
-    "cv_fold_rmse_std": 0.5504,
-    "test_rmse": 2.4627,
-    "test_mae": 1.8722,
-    "test_r2": 0.5188,
-    "test_persistence_rmse": 2.9376,
-    "test_skill_vs_persistence": 0.1616,
-    "test_directional_accuracy": 0.6048,
-    "interval_method": "conservative_rolling_conformal_90",
-    "interval_half_width_90": 5.329,
-    "interval_relative_half_width_90": 0.6816,
-    "interval_min_abs_90": 1.0,
-    "interval_calibration_quantile": 0.95,
-    "cv_interval_coverage_90": 0.9511,
-    "test_interval_coverage_90": 0.9597,
-    "n_test": 124,
-    "test_start": "2026-08-05",
-    "test_end": "2026-12-06",
-    "backtest_windows": [
-      {
-        "fold": 1,
-        "start": "2025-12-01",
-        "end": "2026-01-14"
-      },
-      {
-        "fold": 2,
-        "start": "2026-01-15",
-        "end": "2026-02-28"
-      },
-      {
-        "fold": 3,
-        "start": "2026-03-01",
-        "end": "2026-04-14"
-      },
-      {
-        "fold": 4,
-        "start": "2026-04-15",
-        "end": "2026-05-29"
-      },
-      {
-        "fold": 5,
-        "start": "2026-05-30",
-        "end": "2026-07-17"
-      }
-    ],
-    "top_features": [
-      {
-        "feature": "PM2.5_out",
-        "importance": 0.049219
-      },
-      {
-        "feature": "PM2.5_out_lag_1d",
-        "importance": 0.04047
-      },
-      {
-        "feature": "ICA_out",
-        "importance": 0.040431
-      },
-      {
-        "feature": "PM10_out",
-        "importance": 0.037997
-      },
-      {
-        "feature": "PM2.5_zbe",
-        "importance": 0.033767
-      },
-      {
-        "feature": "fc_wind_gusts_10m_d1",
-        "importance": 0.025345
-      },
-      {
-        "feature": "cloud_cover",
-        "importance": 0.020603
-      },
-      {
-        "feature": "PM2.5_zbe_lag_1d",
-        "importance": 0.020356
-      },
-      {
-        "feature": "temp_range",
-        "importance": 0.020019
-      },
-      {
-        "feature": "NO2_out",
-        "importance": 0.019878
-      },
-      {
-        "feature": "ICA_zbe",
-        "importance": 0.018631
-      },
-      {
-        "feature": "wind_speed_10m",
-        "importance": 0.017449
-      },
-      {
-        "feature": "fc_relative_humidity_2m_d1",
-        "importance": 0.017413
-      },
-      {
-        "feature": "fc_wind_speed_10m_d1",
-        "importance": 0.017094
-      },
-      {
-        "feature": "wind_v",
-        "importance": 0.01663
-      },
-      {
-        "feature": "exp_traffic_occupancy_d1",
-        "importance": 0.015409
-      },
-      {
-        "feature": "wind_gusts_10m",
-        "importance": 0.013931
-      },
-      {
-        "feature": "sunshine_duration",
-        "importance": 0.013916
-      },
-      {
-        "feature": "ventilation_index",
-        "importance": 0.013851
-      },
-      {
-        "feature": "fc_sunshine_duration_d1",
-        "importance": 0.013285
-      }
-    ]
-  },
-  "target_NO2_zbe_d2": {
-    "model_version": "forecast_v10",
+    "pipeline_revision": "v11",
     "production_method": "ensemble",
     "quality_gate": "passed",
     "prediction_mode": "residual_ensemble",
     "forecast_horizon_days": 2,
     "feature_variant": "without_target_calendar",
-    "n_features": 97,
+    "uses_gv_features": false,
+    "n_features": 134,
     "weights": {
-      "lightgbm": 0.0,
-      "extra_trees": 0.4,
-      "ridge": 0.6000000000000001
+      "lightgbm": 1.0045812779398096e-18,
+      "extra_trees": 0.5934073450280342,
+      "ridge": 0.27492613473459615
     },
-    "persistence_weight": 1.0,
-    "cv_rmse": 1.6999,
-    "cv_mae": 1.3167,
-    "cv_r2": 0.3505,
-    "cv_mape": 19.95,
-    "cv_persistence_rmse": 2.1099,
-    "cv_skill_vs_persistence": 0.1943,
-    "cv_directional_accuracy": 0.6,
+    "persistence_weight": 0.975,
+    "cv_rmse": 6.012,
+    "cv_mae": 4.5094,
+    "cv_r2": 0.1828,
+    "cv_mape": 35.78,
+    "cv_persistence_rmse": 7.3871,
+    "cv_skill_vs_persistence": 0.1862,
+    "cv_directional_accuracy": 0.6815,
     "cv_fold_rmse": [
-      2.7899,
-      2.1003,
-      1.7752,
-      1.7023,
-      1.6046
+      8.0739,
+      4.9045,
+      4.3953
     ],
-    "cv_fold_rmse_std": 0.4311,
-    "test_rmse": 1.7674,
-    "test_mae": 1.2982,
-    "test_r2": 0.4921,
-    "test_persistence_rmse": 2.1444,
-    "test_skill_vs_persistence": 0.1758,
-    "test_directional_accuracy": 0.6,
-    "interval_method": "conservative_rolling_conformal_90",
-    "interval_half_width_90": 3.5347,
-    "interval_relative_half_width_90": 0.6741,
+    "cv_fold_rmse_std": 1.6274,
+    "test_rmse": 3.5123,
+    "test_mae": 2.7635,
+    "test_r2": 0.2634,
+    "test_bias": 1.1816,
+    "test_episode_p85_rmse": 3.6369,
+    "test_persistence_rmse": 4.2123,
+    "test_skill_vs_persistence": 0.1662,
+    "test_directional_accuracy": 0.619,
+    "interval_method": "asymmetric_normalized_conformal_90",
+    "interval_half_width_90": 11.7367,
+    "interval_relative_half_width_90": 0.8322,
+    "interval_lower_relative_90": 0.5886,
+    "interval_upper_relative_90": 0.5955,
     "interval_min_abs_90": 1.0,
     "interval_calibration_quantile": 0.95,
-    "cv_interval_coverage_90": 0.9244,
-    "test_interval_coverage_90": 0.984,
-    "n_test": 125,
-    "test_start": "2026-08-03",
-    "test_end": "2026-12-05",
+    "cv_interval_coverage_90": 0.9259,
+    "test_interval_coverage_90": 0.9048,
+    "n_test": 126,
+    "test_start": "2026-08-05",
+    "test_end": "2026-12-08",
     "backtest_windows": [
       {
         "fold": 1,
-        "start": "2025-11-28",
+        "start": "2025-11-25",
         "end": "2026-01-11"
       },
       {
@@ -998,864 +1344,566 @@
       {
         "fold": 5,
         "start": "2026-05-27",
-        "end": "2026-07-15"
-      }
-    ],
-    "top_features": [
-      {
-        "feature": "NO2_zbe",
-        "importance": 0.144534
-      },
-      {
-        "feature": "NO2_out",
-        "importance": 0.05499
-      },
-      {
-        "feature": "exp_traffic_recent_volume_d2",
-        "importance": 0.042773
-      },
-      {
-        "feature": "fc_HDD_d2",
-        "importance": 0.038707
-      },
-      {
-        "feature": "exp_traffic_volume_d2",
-        "importance": 0.035471
-      },
-      {
-        "feature": "traffic_volume",
-        "importance": 0.033777
-      },
-      {
-        "feature": "traffic_load",
-        "importance": 0.024565
-      },
-      {
-        "feature": "fc_dew_point_d2",
-        "importance": 0.01977
-      },
-      {
-        "feature": "fc_wind_gusts_10m_d2",
-        "importance": 0.017804
-      },
-      {
-        "feature": "exp_traffic_recent_occupancy_d2",
-        "importance": 0.016546
-      },
-      {
-        "feature": "fc_wind_v_d2",
-        "importance": 0.016486
-      },
-      {
-        "feature": "fc_temperature_2m_d2",
-        "importance": 0.015474
-      },
-      {
-        "feature": "traffic_volume_lag_14d",
-        "importance": 0.014804
-      },
-      {
-        "feature": "air_stations_valid_zbe",
-        "importance": 0.014518
-      },
-      {
-        "feature": "fc_relative_humidity_2m_d2",
-        "importance": 0.014018
-      },
-      {
-        "feature": "fc_cloud_cover_d2",
-        "importance": 0.013776
-      },
-      {
-        "feature": "ICA_out",
-        "importance": 0.013086
-      },
-      {
-        "feature": "fc_wind_speed_10m_d2",
-        "importance": 0.012548
-      },
-      {
-        "feature": "wind_direction_10m",
-        "importance": 0.012039
-      },
-      {
-        "feature": "NO2_zbe_lag_7d",
-        "importance": 0.011202
-      }
-    ]
-  },
-  "target_NO2_out_d2": {
-    "model_version": "forecast_v10",
-    "production_method": "ensemble",
-    "quality_gate": "passed",
-    "prediction_mode": "residual_ensemble",
-    "forecast_horizon_days": 2,
-    "feature_variant": "with_target_calendar",
-    "n_features": 105,
-    "weights": {
-      "lightgbm": 0.30000000000000004,
-      "extra_trees": 0.2,
-      "ridge": 0.5
-    },
-    "persistence_weight": 1.0,
-    "cv_rmse": 2.9142,
-    "cv_mae": 2.0205,
-    "cv_r2": 0.2995,
-    "cv_mape": 24.07,
-    "cv_persistence_rmse": 3.4716,
-    "cv_skill_vs_persistence": 0.1606,
-    "cv_directional_accuracy": 0.6296,
-    "cv_fold_rmse": [
-      2.7464,
-      2.1611,
-      1.8522,
-      2.245,
-      4.057
-    ],
-    "cv_fold_rmse_std": 0.7773,
-    "test_rmse": 2.1711,
-    "test_mae": 1.6857,
-    "test_r2": 0.3574,
-    "test_persistence_rmse": 2.9372,
-    "test_skill_vs_persistence": 0.2608,
-    "test_directional_accuracy": 0.6855,
-    "interval_method": "conservative_rolling_conformal_90",
-    "interval_half_width_90": 4.8941,
-    "interval_relative_half_width_90": 0.9632,
-    "interval_min_abs_90": 1.0,
-    "interval_calibration_quantile": 0.95,
-    "cv_interval_coverage_90": 0.9556,
-    "test_interval_coverage_90": 1.0,
-    "n_test": 124,
-    "test_start": "2026-08-04",
-    "test_end": "2026-12-05",
-    "backtest_windows": [
-      {
-        "fold": 1,
-        "start": "2025-11-30",
-        "end": "2026-01-13"
-      },
-      {
-        "fold": 2,
-        "start": "2026-01-14",
-        "end": "2026-02-27"
-      },
-      {
-        "fold": 3,
-        "start": "2026-02-28",
-        "end": "2026-04-14"
-      },
-      {
-        "fold": 4,
-        "start": "2026-04-15",
-        "end": "2026-05-29"
-      },
-      {
-        "fold": 5,
-        "start": "2026-05-30",
-        "end": "2026-07-17"
-      }
-    ],
-    "top_features": [
-      {
-        "feature": "NO2_out",
-        "importance": 0.098725
-      },
-      {
-        "feature": "fc_relative_humidity_2m_d2",
-        "importance": 0.042057
-      },
-      {
-        "feature": "fc_HDD_d2",
-        "importance": 0.038187
-      },
-      {
-        "feature": "NO2_zbe",
-        "importance": 0.030509
-      },
-      {
-        "feature": "fc_wind_gusts_10m_d2",
-        "importance": 0.029941
-      },
-      {
-        "feature": "exp_traffic_volume_d2",
-        "importance": 0.027692
-      },
-      {
-        "feature": "fc_wind_speed_10m_d2",
-        "importance": 0.027356
-      },
-      {
-        "feature": "traffic_volume",
-        "importance": 0.022306
-      },
-      {
-        "feature": "fc_cloud_cover_d2",
-        "importance": 0.019752
-      },
-      {
-        "feature": "ICA_out",
-        "importance": 0.018624
-      },
-      {
-        "feature": "d2_day_of_week",
-        "importance": 0.017465
-      },
-      {
-        "feature": "traffic_volume_lag_14d",
-        "importance": 0.017092
-      },
-      {
-        "feature": "exp_traffic_recent_volume_d2",
-        "importance": 0.016899
-      },
-      {
-        "feature": "fc_temperature_2m_d2",
-        "importance": 0.016048
-      },
-      {
-        "feature": "wind_gusts_10m",
-        "importance": 0.015369
-      },
-      {
-        "feature": "fc_dew_point_d2",
-        "importance": 0.014828
-      },
-      {
-        "feature": "d2_is_weekend",
-        "importance": 0.014199
-      },
-      {
-        "feature": "wind_speed_10m",
-        "importance": 0.013113
-      },
-      {
-        "feature": "fc_wind_v_d2",
-        "importance": 0.013077
-      },
-      {
-        "feature": "traffic_load",
-        "importance": 0.013037
-      }
-    ]
-  },
-  "target_PM10_zbe_d2": {
-    "model_version": "forecast_v10",
-    "production_method": "ensemble",
-    "quality_gate": "passed",
-    "prediction_mode": "residual_ensemble",
-    "forecast_horizon_days": 2,
-    "feature_variant": "without_target_calendar",
-    "n_features": 97,
-    "weights": {
-      "lightgbm": 0.1,
-      "extra_trees": 0.1,
-      "ridge": 0.75
-    },
-    "persistence_weight": 1.0,
-    "cv_rmse": 6.0898,
-    "cv_mae": 4.4172,
-    "cv_r2": 0.101,
-    "cv_mape": 33.9,
-    "cv_persistence_rmse": 7.3526,
-    "cv_skill_vs_persistence": 0.1718,
-    "cv_directional_accuracy": 0.6963,
-    "cv_fold_rmse": [
-      4.8226,
-      4.5614,
-      7.7343,
-      5.104,
-      4.0951
-    ],
-    "cv_fold_rmse_std": 1.2793,
-    "test_rmse": 3.4028,
-    "test_mae": 2.7226,
-    "test_r2": 0.3044,
-    "test_persistence_rmse": 4.2008,
-    "test_skill_vs_persistence": 0.19,
-    "test_directional_accuracy": 0.6452,
-    "interval_method": "conservative_rolling_conformal_90",
-    "interval_half_width_90": 13.4938,
-    "interval_relative_half_width_90": 0.8557,
-    "interval_min_abs_90": 1.0,
-    "interval_calibration_quantile": 0.95,
-    "cv_interval_coverage_90": 0.9822,
-    "test_interval_coverage_90": 0.9839,
-    "n_test": 124,
-    "test_start": "2026-08-04",
-    "test_end": "2026-12-05",
-    "backtest_windows": [
-      {
-        "fold": 1,
-        "start": "2025-12-02",
-        "end": "2026-01-15"
-      },
-      {
-        "fold": 2,
-        "start": "2026-01-16",
-        "end": "2026-03-01"
-      },
-      {
-        "fold": 3,
-        "start": "2026-03-02",
-        "end": "2026-04-15"
-      },
-      {
-        "fold": 4,
-        "start": "2026-04-16",
-        "end": "2026-05-30"
-      },
-      {
-        "fold": 5,
-        "start": "2026-05-31",
-        "end": "2026-07-18"
+        "end": "2026-07-10"
       }
     ],
     "top_features": [
       {
         "feature": "PM10_zbe",
-        "importance": 0.090038
+        "importance": 0.068799
       },
       {
         "feature": "PM10_out",
-        "importance": 0.068734
-      },
-      {
-        "feature": "exp_traffic_occupancy_d2",
-        "importance": 0.037272
-      },
-      {
-        "feature": "relative_humidity_2m",
-        "importance": 0.020907
-      },
-      {
-        "feature": "fc_wind_u_d2",
-        "importance": 0.019514
-      },
-      {
-        "feature": "HDD_lag_7d",
-        "importance": 0.018291
-      },
-      {
-        "feature": "NO2_out",
-        "importance": 0.018049
-      },
-      {
-        "feature": "fc_wind_gusts_10m_d2",
-        "importance": 0.01778
-      },
-      {
-        "feature": "fc_dew_point_d2",
-        "importance": 0.017113
-      },
-      {
-        "feature": "ICA_out",
-        "importance": 0.016646
-      },
-      {
-        "feature": "PM10_zbe_roll_max_14d",
-        "importance": 0.016078
-      },
-      {
-        "feature": "traffic_occupancy_lag_2d",
-        "importance": 0.014839
-      },
-      {
-        "feature": "fc_wind_speed_10m_d2",
-        "importance": 0.014303
-      },
-      {
-        "feature": "wind_speed_10m",
-        "importance": 0.014186
-      },
-      {
-        "feature": "NO2_zbe",
-        "importance": 0.014064
-      },
-      {
-        "feature": "HDD_acum_14d",
-        "importance": 0.014023
+        "importance": 0.049643
       },
       {
         "feature": "PM2.5_zbe",
-        "importance": 0.013231
+        "importance": 0.032622
       },
       {
-        "feature": "traffic_sensors",
-        "importance": 0.013015
+        "feature": "ICA_zbe",
+        "importance": 0.031292
       },
       {
-        "feature": "fc_cloud_cover_d2",
-        "importance": 0.012771
+        "feature": "PM2.5_out",
+        "importance": 0.030754
       },
       {
-        "feature": "fc_temperature_2m_d2",
-        "importance": 0.012662
+        "feature": "ICA_out",
+        "importance": 0.022528
+      },
+      {
+        "feature": "exp_traffic_occupancy_d2",
+        "importance": 0.01576
+      },
+      {
+        "feature": "PM10_out_evening_3h",
+        "importance": 0.015118
+      },
+      {
+        "feature": "PM10_zbe_evening_3h",
+        "importance": 0.013711
+      },
+      {
+        "feature": "fc_temp_range_d2",
+        "importance": 0.013217
+      },
+      {
+        "feature": "PM10_zbe_anomaly_7d",
+        "importance": 0.013182
+      },
+      {
+        "feature": "PM10_out_intraday_slope",
+        "importance": 0.012912
+      },
+      {
+        "feature": "PM10_zbe_intraday_slope",
+        "importance": 0.01228
+      },
+      {
+        "feature": "fc_precipitation_acum_3d_d2",
+        "importance": 0.012235
+      },
+      {
+        "feature": "fc_wind_u_d2",
+        "importance": 0.011079
+      },
+      {
+        "feature": "PM10_out_anomaly_7d",
+        "importance": 0.010741
+      },
+      {
+        "feature": "PM10_out_lag_1d",
+        "importance": 0.009947
+      },
+      {
+        "feature": "PM10_zbe_evening_ratio",
+        "importance": 0.009878
+      },
+      {
+        "feature": "precipitation",
+        "importance": 0.009767
+      },
+      {
+        "feature": "fc_wind_morning_d2",
+        "importance": 0.009182
       }
     ]
   },
   "target_PM10_out_d2": {
     "model_version": "forecast_v10",
+    "pipeline_revision": "v11",
     "production_method": "ensemble",
     "quality_gate": "passed",
     "prediction_mode": "residual_ensemble",
     "forecast_horizon_days": 2,
-    "feature_variant": "with_target_calendar",
-    "n_features": 105,
+    "feature_variant": "without_target_calendar",
+    "uses_gv_features": false,
+    "n_features": 134,
     "weights": {
-      "lightgbm": 0.45,
-      "extra_trees": 0.1,
-      "ridge": 0.4
+      "lightgbm": 0.12698327186405445,
+      "extra_trees": 0.46937132480554206,
+      "ridge": 0.27132241998450457
     },
     "persistence_weight": 1.0,
-    "cv_rmse": 5.1152,
-    "cv_mae": 3.7587,
-    "cv_r2": 0.1666,
-    "cv_mape": 29.2,
-    "cv_persistence_rmse": 6.552,
-    "cv_skill_vs_persistence": 0.2193,
-    "cv_directional_accuracy": 0.6815,
+    "cv_rmse": 5.2182,
+    "cv_mae": 3.989,
+    "cv_r2": 0.111,
+    "cv_mape": 32.26,
+    "cv_persistence_rmse": 6.5658,
+    "cv_skill_vs_persistence": 0.2052,
+    "cv_directional_accuracy": 0.6889,
     "cv_fold_rmse": [
-      4.4209,
-      3.5826,
-      6.8205,
-      3.8715,
-      3.8355
+      6.935,
+      3.9486,
+      4.2432
     ],
-    "cv_fold_rmse_std": 1.189,
-    "test_rmse": 3.4934,
-    "test_mae": 2.8221,
-    "test_r2": 0.299,
-    "test_persistence_rmse": 4.5361,
-    "test_skill_vs_persistence": 0.2299,
-    "test_directional_accuracy": 0.6774,
-    "interval_method": "conservative_rolling_conformal_90",
-    "interval_half_width_90": 9.4283,
-    "interval_relative_half_width_90": 0.8993,
+    "cv_fold_rmse_std": 1.3438,
+    "test_rmse": 3.6342,
+    "test_mae": 2.8877,
+    "test_r2": 0.2317,
+    "test_bias": 1.046,
+    "test_episode_p85_rmse": 4.6781,
+    "test_persistence_rmse": 4.4797,
+    "test_skill_vs_persistence": 0.1887,
+    "test_directional_accuracy": 0.6429,
+    "interval_method": "asymmetric_normalized_conformal_90",
+    "interval_half_width_90": 9.514,
+    "interval_relative_half_width_90": 0.8952,
+    "interval_lower_relative_90": 0.5918,
+    "interval_upper_relative_90": 0.8198,
     "interval_min_abs_90": 1.0,
     "interval_calibration_quantile": 0.95,
-    "cv_interval_coverage_90": 0.9689,
-    "test_interval_coverage_90": 0.9839,
-    "n_test": 124,
-    "test_start": "2026-08-04",
-    "test_end": "2026-12-05",
+    "cv_interval_coverage_90": 0.9259,
+    "test_interval_coverage_90": 0.9206,
+    "n_test": 126,
+    "test_start": "2026-08-05",
+    "test_end": "2026-12-08",
     "backtest_windows": [
       {
         "fold": 1,
-        "start": "2025-12-02",
-        "end": "2026-01-15"
+        "start": "2025-11-25",
+        "end": "2026-01-11"
       },
       {
         "fold": 2,
-        "start": "2026-01-16",
-        "end": "2026-03-01"
+        "start": "2026-01-12",
+        "end": "2026-02-25"
       },
       {
         "fold": 3,
-        "start": "2026-03-02",
-        "end": "2026-04-15"
+        "start": "2026-02-26",
+        "end": "2026-04-11"
       },
       {
         "fold": 4,
-        "start": "2026-04-16",
-        "end": "2026-05-30"
+        "start": "2026-04-12",
+        "end": "2026-05-26"
       },
       {
         "fold": 5,
-        "start": "2026-05-31",
-        "end": "2026-07-18"
+        "start": "2026-05-27",
+        "end": "2026-07-10"
       }
     ],
     "top_features": [
       {
         "feature": "PM10_out",
-        "importance": 0.071619
-      },
-      {
-        "feature": "ICA_out",
-        "importance": 0.029692
-      },
-      {
-        "feature": "PM10_zbe",
-        "importance": 0.028277
+        "importance": 0.084165
       },
       {
         "feature": "PM2.5_out",
-        "importance": 0.025397
+        "importance": 0.055461
+      },
+      {
+        "feature": "ICA_out",
+        "importance": 0.037986
+      },
+      {
+        "feature": "ICA_zbe",
+        "importance": 0.025741
+      },
+      {
+        "feature": "PM2.5_zbe",
+        "importance": 0.025072
+      },
+      {
+        "feature": "PM10_zbe",
+        "importance": 0.021953
+      },
+      {
+        "feature": "PM10_out_intraday_slope",
+        "importance": 0.01956
+      },
+      {
+        "feature": "PM10_out_evening_3h",
+        "importance": 0.018534
       },
       {
         "feature": "exp_traffic_occupancy_d2",
-        "importance": 0.024186
+        "importance": 0.017892
       },
       {
-        "feature": "fc_dew_point_d2",
-        "importance": 0.021167
+        "feature": "PM10_out_anomaly_7d",
+        "importance": 0.017847
       },
       {
-        "feature": "NO2_out",
-        "importance": 0.020095
-      },
-      {
-        "feature": "relative_humidity_2m",
-        "importance": 0.018597
-      },
-      {
-        "feature": "fc_relative_humidity_2m_d2",
-        "importance": 0.017186
-      },
-      {
-        "feature": "fc_wind_gusts_10m_d2",
-        "importance": 0.014134
-      },
-      {
-        "feature": "precipitation_acum_3d",
-        "importance": 0.012901
-      },
-      {
-        "feature": "fc_wind_u_d2",
-        "importance": 0.012828
-      },
-      {
-        "feature": "d2_doy_sin",
-        "importance": 0.012654
-      },
-      {
-        "feature": "sunshine_duration",
-        "importance": 0.012614
-      },
-      {
-        "feature": "wind_speed_10m",
-        "importance": 0.012382
+        "feature": "fc_precipitation_acum_3d_d2",
+        "importance": 0.012347
       },
       {
         "feature": "PM10_out_lag_1d",
-        "importance": 0.012221
+        "importance": 0.01099
       },
       {
-        "feature": "wind_v",
-        "importance": 0.012146
+        "feature": "fc_wind_u_d2",
+        "importance": 0.010986
       },
       {
-        "feature": "PM10_zbe_roll_max_14d",
-        "importance": 0.012102
+        "feature": "fc_temp_range_d2",
+        "importance": 0.009799
       },
       {
-        "feature": "PM10_out_roll_std_7d",
-        "importance": 0.01203
+        "feature": "fc_wind_morning_d2",
+        "importance": 0.009258
       },
       {
-        "feature": "fc_cloud_cover_d2",
-        "importance": 0.011831
+        "feature": "fc_temp_delta_d2",
+        "importance": 0.008688
+      },
+      {
+        "feature": "PM10_zbe_intraday_slope",
+        "importance": 0.008671
+      },
+      {
+        "feature": "PM10_spatial_grad",
+        "importance": 0.008586
+      },
+      {
+        "feature": "HDD_acum_14d",
+        "importance": 0.008333
+      },
+      {
+        "feature": "fc_dew_point_d2",
+        "importance": 0.008211
       }
     ]
   },
   "target_PM2.5_zbe_d2": {
     "model_version": "forecast_v10",
+    "pipeline_revision": "v11",
     "production_method": "ensemble",
     "quality_gate": "passed",
     "prediction_mode": "residual_ensemble",
     "forecast_horizon_days": 2,
-    "feature_variant": "without_target_calendar",
-    "n_features": 97,
+    "feature_variant": "with_target_calendar",
+    "uses_gv_features": false,
+    "n_features": 148,
     "weights": {
-      "lightgbm": 0.25,
-      "extra_trees": 0.2,
-      "ridge": 0.55
+      "lightgbm": 0.2733559412714923,
+      "extra_trees": 0.29179774254855195,
+      "ridge": 0.36559319218962827
     },
     "persistence_weight": 1.0,
-    "cv_rmse": 3.485,
-    "cv_mae": 2.7014,
-    "cv_r2": 0.232,
-    "cv_mape": 27.19,
-    "cv_persistence_rmse": 4.5631,
-    "cv_skill_vs_persistence": 0.2363,
-    "cv_directional_accuracy": 0.6519,
+    "cv_rmse": 3.4426,
+    "cv_mae": 2.5265,
+    "cv_r2": 0.2106,
+    "cv_mape": 25.14,
+    "cv_persistence_rmse": 4.5025,
+    "cv_skill_vs_persistence": 0.2354,
+    "cv_directional_accuracy": 0.6741,
     "cv_fold_rmse": [
-      4.1759,
-      2.4324,
-      4.4868,
-      3.021,
-      2.675
+      4.4342,
+      2.7532,
+      2.8829
     ],
-    "cv_fold_rmse_std": 0.8222,
-    "test_rmse": 2.72,
-    "test_mae": 2.1305,
-    "test_r2": 0.2755,
-    "test_persistence_rmse": 3.3818,
-    "test_skill_vs_persistence": 0.1957,
-    "test_directional_accuracy": 0.6855,
-    "interval_method": "conservative_rolling_conformal_90",
-    "interval_half_width_90": 6.6558,
-    "interval_relative_half_width_90": 0.8989,
+    "cv_fold_rmse_std": 0.7637,
+    "test_rmse": 2.8164,
+    "test_mae": 2.2601,
+    "test_r2": 0.1995,
+    "test_bias": 1.1857,
+    "test_episode_p85_rmse": 3.4236,
+    "test_persistence_rmse": 3.3365,
+    "test_skill_vs_persistence": 0.1559,
+    "test_directional_accuracy": 0.6508,
+    "interval_method": "asymmetric_normalized_conformal_90",
+    "interval_half_width_90": 6.3574,
+    "interval_relative_half_width_90": 0.7685,
+    "interval_lower_relative_90": 0.5674,
+    "interval_upper_relative_90": 0.7679,
     "interval_min_abs_90": 1.0,
     "interval_calibration_quantile": 0.95,
-    "cv_interval_coverage_90": 0.96,
-    "test_interval_coverage_90": 0.9758,
-    "n_test": 124,
-    "test_start": "2026-08-04",
-    "test_end": "2026-12-05",
+    "cv_interval_coverage_90": 0.9259,
+    "test_interval_coverage_90": 0.881,
+    "n_test": 126,
+    "test_start": "2026-08-05",
+    "test_end": "2026-12-08",
     "backtest_windows": [
       {
         "fold": 1,
-        "start": "2025-12-02",
-        "end": "2026-01-15"
+        "start": "2025-11-25",
+        "end": "2026-01-11"
       },
       {
         "fold": 2,
-        "start": "2026-01-16",
-        "end": "2026-03-01"
+        "start": "2026-01-12",
+        "end": "2026-02-25"
       },
       {
         "fold": 3,
-        "start": "2026-03-02",
-        "end": "2026-04-15"
+        "start": "2026-02-26",
+        "end": "2026-04-11"
       },
       {
         "fold": 4,
-        "start": "2026-04-16",
-        "end": "2026-05-30"
+        "start": "2026-04-12",
+        "end": "2026-05-26"
       },
       {
         "fold": 5,
-        "start": "2026-05-31",
-        "end": "2026-07-18"
+        "start": "2026-05-27",
+        "end": "2026-07-10"
       }
     ],
     "top_features": [
       {
-        "feature": "PM2.5_zbe",
-        "importance": 0.05288
-      },
-      {
         "feature": "PM2.5_out",
-        "importance": 0.045869
+        "importance": 0.071764
       },
       {
-        "feature": "PM10_out",
-        "importance": 0.035881
-      },
-      {
-        "feature": "ICA_out",
-        "importance": 0.033383
-      },
-      {
-        "feature": "fc_relative_humidity_2m_d2",
-        "importance": 0.025587
-      },
-      {
-        "feature": "exp_traffic_occupancy_d2",
-        "importance": 0.024673
+        "feature": "PM2.5_zbe",
+        "importance": 0.05604
       },
       {
         "feature": "ICA_zbe",
-        "importance": 0.024658
+        "importance": 0.041798
       },
       {
-        "feature": "fc_dew_point_d2",
-        "importance": 0.02396
+        "feature": "PM10_out",
+        "importance": 0.025012
       },
       {
-        "feature": "fc_wind_gusts_10m_d2",
-        "importance": 0.021855
+        "feature": "ICA_out",
+        "importance": 0.02073
       },
       {
-        "feature": "relative_humidity_2m",
-        "importance": 0.020485
-      },
-      {
-        "feature": "NO2_out",
-        "importance": 0.020356
-      },
-      {
-        "feature": "PM10_zbe",
-        "importance": 0.019502
-      },
-      {
-        "feature": "cloud_cover",
-        "importance": 0.018258
+        "feature": "PM2.5_out_intraday_slope",
+        "importance": 0.019324
       },
       {
         "feature": "fc_wind_u_d2",
-        "importance": 0.017457
+        "importance": 0.018347
       },
       {
-        "feature": "fc_wind_speed_10m_d2",
-        "importance": 0.016972
+        "feature": "fc_precipitation_acum_3d_d2",
+        "importance": 0.018091
       },
       {
-        "feature": "PM2.5_zbe_roll_max_30d",
-        "importance": 0.016589
+        "feature": "fc_wind_morning_d2",
+        "importance": 0.014729
       },
       {
-        "feature": "wind_speed_10m",
-        "importance": 0.015554
+        "feature": "cloud_cover",
+        "importance": 0.014254
       },
       {
-        "feature": "HDD_lag_7d",
-        "importance": 0.015296
+        "feature": "fc_dew_point_d2",
+        "importance": 0.013756
       },
       {
-        "feature": "traffic_volume_lag_7d",
-        "importance": 0.015253
+        "feature": "exp_traffic_occupancy_d2",
+        "importance": 0.01214
       },
       {
-        "feature": "wind_v",
-        "importance": 0.014925
+        "feature": "PM10_zbe",
+        "importance": 0.011859
+      },
+      {
+        "feature": "blh_evening",
+        "importance": 0.010717
+      },
+      {
+        "feature": "PM2.5_zbe_evening_ratio",
+        "importance": 0.010394
+      },
+      {
+        "feature": "vapour_pressure_deficit",
+        "importance": 0.01029
+      },
+      {
+        "feature": "fc_stagnation_hours_d2",
+        "importance": 0.009854
+      },
+      {
+        "feature": "PM2.5_out_lag_1d",
+        "importance": 0.009817
+      },
+      {
+        "feature": "PM2.5_zbe_evening_3h",
+        "importance": 0.009796
+      },
+      {
+        "feature": "fc_wind_max_d2",
+        "importance": 0.009422
       }
     ]
   },
   "target_PM2.5_out_d2": {
     "model_version": "forecast_v10",
+    "pipeline_revision": "v11",
     "production_method": "ensemble",
     "quality_gate": "passed",
     "prediction_mode": "residual_ensemble",
     "forecast_horizon_days": 2,
     "feature_variant": "without_target_calendar",
-    "n_features": 97,
+    "uses_gv_features": false,
+    "n_features": 133,
     "weights": {
-      "lightgbm": 0.45,
-      "extra_trees": 0.1,
-      "ridge": 0.45
+      "lightgbm": 0.11981885245652064,
+      "extra_trees": 0.5753495454735411,
+      "ridge": 0.2886828009122679
     },
     "persistence_weight": 1.0,
-    "cv_rmse": 3.7596,
-    "cv_mae": 2.8469,
-    "cv_r2": 0.2139,
-    "cv_mape": 28.31,
-    "cv_persistence_rmse": 4.9272,
-    "cv_skill_vs_persistence": 0.237,
-    "cv_directional_accuracy": 0.6519,
+    "cv_rmse": 3.7243,
+    "cv_mae": 2.7828,
+    "cv_r2": 0.185,
+    "cv_mape": 25.88,
+    "cv_persistence_rmse": 4.913,
+    "cv_skill_vs_persistence": 0.242,
+    "cv_directional_accuracy": 0.6741,
     "cv_fold_rmse": [
-      3.681,
-      2.5458,
-      4.6244,
-      3.3426,
-      2.9069
+      4.7173,
+      3.0848,
+      3.1372
     ],
-    "cv_fold_rmse_std": 0.7145,
-    "test_rmse": 3.0215,
-    "test_mae": 2.3602,
-    "test_r2": 0.2757,
-    "test_persistence_rmse": 3.8615,
-    "test_skill_vs_persistence": 0.2175,
-    "test_directional_accuracy": 0.7016,
-    "interval_method": "conservative_rolling_conformal_90",
-    "interval_half_width_90": 7.7695,
-    "interval_relative_half_width_90": 1.0291,
+    "cv_fold_rmse_std": 0.7575,
+    "test_rmse": 3.1681,
+    "test_mae": 2.5681,
+    "test_r2": 0.1948,
+    "test_bias": 1.0684,
+    "test_episode_p85_rmse": 4.3867,
+    "test_persistence_rmse": 3.8205,
+    "test_skill_vs_persistence": 0.1708,
+    "test_directional_accuracy": 0.6825,
+    "interval_method": "asymmetric_normalized_conformal_90",
+    "interval_half_width_90": 7.1795,
+    "interval_relative_half_width_90": 0.8736,
+    "interval_lower_relative_90": 0.6235,
+    "interval_upper_relative_90": 0.8736,
     "interval_min_abs_90": 1.0,
     "interval_calibration_quantile": 0.95,
-    "cv_interval_coverage_90": 0.9822,
-    "test_interval_coverage_90": 0.9758,
-    "n_test": 124,
-    "test_start": "2026-08-04",
-    "test_end": "2026-12-05",
+    "cv_interval_coverage_90": 0.9259,
+    "test_interval_coverage_90": 0.9048,
+    "n_test": 126,
+    "test_start": "2026-08-05",
+    "test_end": "2026-12-08",
     "backtest_windows": [
       {
         "fold": 1,
-        "start": "2025-12-02",
-        "end": "2026-01-15"
+        "start": "2025-11-25",
+        "end": "2026-01-11"
       },
       {
         "fold": 2,
-        "start": "2026-01-16",
-        "end": "2026-03-01"
+        "start": "2026-01-12",
+        "end": "2026-02-25"
       },
       {
         "fold": 3,
-        "start": "2026-03-02",
-        "end": "2026-04-15"
+        "start": "2026-02-26",
+        "end": "2026-04-11"
       },
       {
         "fold": 4,
-        "start": "2026-04-16",
-        "end": "2026-05-30"
+        "start": "2026-04-12",
+        "end": "2026-05-26"
       },
       {
         "fold": 5,
-        "start": "2026-05-31",
-        "end": "2026-07-18"
+        "start": "2026-05-27",
+        "end": "2026-07-10"
       }
     ],
     "top_features": [
       {
         "feature": "PM2.5_out",
-        "importance": 0.047476
-      },
-      {
-        "feature": "PM10_out",
-        "importance": 0.040094
+        "importance": 0.095
       },
       {
         "feature": "ICA_out",
-        "importance": 0.037951
+        "importance": 0.05564
       },
       {
         "feature": "PM2.5_zbe",
-        "importance": 0.027771
+        "importance": 0.047618
       },
       {
-        "feature": "exp_traffic_occupancy_d2",
-        "importance": 0.026612
-      },
-      {
-        "feature": "fc_dew_point_d2",
-        "importance": 0.024853
-      },
-      {
-        "feature": "fc_relative_humidity_2m_d2",
-        "importance": 0.024087
-      },
-      {
-        "feature": "NO2_out",
-        "importance": 0.021233
-      },
-      {
-        "feature": "relative_humidity_2m",
-        "importance": 0.019712
-      },
-      {
-        "feature": "fc_wind_gusts_10m_d2",
-        "importance": 0.018578
-      },
-      {
-        "feature": "cloud_cover",
-        "importance": 0.017256
-      },
-      {
-        "feature": "fc_wind_speed_10m_d2",
-        "importance": 0.016718
-      },
-      {
-        "feature": "wind_v",
-        "importance": 0.016687
-      },
-      {
-        "feature": "fc_wind_u_d2",
-        "importance": 0.016607
-      },
-      {
-        "feature": "traffic_volume_lag_7d",
-        "importance": 0.016512
+        "feature": "PM10_out",
+        "importance": 0.043961
       },
       {
         "feature": "ICA_zbe",
-        "importance": 0.01552
+        "importance": 0.035768
       },
       {
-        "feature": "wind_speed_10m",
-        "importance": 0.015367
+        "feature": "PM2.5_out_intraday_slope",
+        "importance": 0.023266
       },
       {
-        "feature": "HDD_acum_14d",
-        "importance": 0.015236
+        "feature": "fc_wind_morning_d2",
+        "importance": 0.016259
       },
       {
-        "feature": "PM2.5_zbe_roll_max_30d",
-        "importance": 0.01483
+        "feature": "exp_traffic_occupancy_d2",
+        "importance": 0.016222
       },
       {
-        "feature": "HDD_lag_7d",
-        "importance": 0.014825
+        "feature": "fc_stagnation_hours_d2",
+        "importance": 0.014683
+      },
+      {
+        "feature": "PM2.5_out_evening_3h",
+        "importance": 0.01444
+      },
+      {
+        "feature": "PM2.5_out_anomaly_7d",
+        "importance": 0.01419
+      },
+      {
+        "feature": "PM2.5_out_evening_ratio",
+        "importance": 0.013351
+      },
+      {
+        "feature": "fc_wind_u_d2",
+        "importance": 0.012955
+      },
+      {
+        "feature": "cloud_cover",
+        "importance": 0.01216
+      },
+      {
+        "feature": "fc_dew_point_d2",
+        "importance": 0.011224
+      },
+      {
+        "feature": "fc_precipitation_acum_3d_d2",
+        "importance": 0.010628
+      },
+      {
+        "feature": "PM10_zbe",
+        "importance": 0.010498
+      },
+      {
+        "feature": "blh_evening",
+        "importance": 0.010197
+      },
+      {
+        "feature": "NO2_out",
+        "importance": 0.010163
+      },
+      {
+        "feature": "PM2.5_zbe_evening_ratio",
+        "importance": 0.010059
       }
     ]
   }
