@@ -1068,6 +1068,45 @@ def print_results(results: dict, pred_date: pd.Timestamp, with_forecast: bool):
     log("  Selección: prueba temporal reservada + gap de un día")
 
 
+def _history_entry_priority(item: dict) -> tuple[int, int, str]:
+    """Calcula la prioridad de una entrada del historial para deduplicación."""
+    pred_date_str = item.get("prediction_date", "")
+    avail = item.get("available_at") or item.get("generated_at")
+    on_time = False
+    valid_source = False
+    try:
+        pred_ts = pd.Timestamp(pred_date_str)
+        pred_utc = pred_ts.tz_localize("UTC") if pred_ts.tzinfo is None else pred_ts.tz_convert("UTC")
+        if avail:
+            avail_ts = pd.Timestamp(avail)
+            avail_utc = avail_ts.tz_localize("UTC") if avail_ts.tzinfo is None else avail_ts.tz_convert("UTC")
+            on_time = bool(avail_utc < pred_utc)
+        expected_source = (pred_ts - pd.Timedelta(days=1)).date().isoformat()
+        valid_source = item.get("source_date") == expected_source
+    except Exception:
+        on_time = False
+        valid_source = False
+
+    return (1 if on_time else 0, 1 if valid_source else 0, str(item.get("generated_at", "")))
+
+
+def dedupe_prediction_history(history: list[dict], max_days: int = 180) -> list[dict]:
+    """Deduplica el historial priorizando emisiones previas a prediction_date 00:00 UTC."""
+    deduped = {}
+    # Conservamos siempre la emisión previa a medianoche UTC frente a reejecuciones diurnas.
+    for item in history:
+        if not isinstance(item, dict):
+            continue
+        key = (item.get("prediction_date", ""), item.get("run_type", "production"))
+        previous = deduped.get(key)
+        if previous is None or _history_entry_priority(item) > _history_entry_priority(previous):
+            deduped[key] = item
+    return sorted(
+        deduped.values(),
+        key=lambda x: (x.get("prediction_date", ""), x.get("generated_at", "")),
+    )[-max_days:]
+
+
 # ??? 6. GUARDAR JSON ??????????????????????????????????????????????????????????
 def save_json(results: dict, pred_date: pd.Timestamp, run_type: str = "production",
               source_date: pd.Timestamp = None, weather_source: str = "proxy"):
@@ -1100,9 +1139,7 @@ def save_json(results: dict, pred_date: pd.Timestamp, run_type: str = "productio
     out_path.write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
     log(f"\n  [OK] JSON guardado: {out_path}")
 
-    # --- Persistir historial de predicciones para el dashboard ---
-    # Cada ejecución añade una entrada con las predicciones finales del día.
-    # El dashboard usará este historial en lugar de recalcular el backtest.
+    # Persistimos el historial evitando que reejecuciones tardías sobrescriban emisiones nocturnas.
     history_path = PROCESSED_DIR / "predictions_history.json"
     try:
         if history_path.exists():
@@ -1110,25 +1147,19 @@ def save_json(results: dict, pred_date: pd.Timestamp, run_type: str = "productio
         else:
             history = []
 
-        # Registro deduplicado por (prediction_date, run_type) hasta 180 días únicos.
         entry = {
             "prediction_date": pred_date.date().isoformat(),
             "prediction_dates": {
                 f"d{horizon}": (pred_date + pd.Timedelta(days=horizon - 1)).date().isoformat()
                 for horizon in HORIZONS
             },
-            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "generated_at": out["generated_at"],
             "source_date": source_date.date().isoformat() if source_date is not None else None,
             "run_type": "production",
             "predictions": {k: round(v["prediction"], 2) for k, v in results.items()}
         }
         history.append(entry)
-
-        deduped = {}
-        for item in sorted(history, key=lambda x: x.get("generated_at", "")):
-            key = (item.get("prediction_date", ""), item.get("run_type", "production"))
-            deduped[key] = item
-        history = sorted(deduped.values(), key=lambda x: x.get("prediction_date", ""))[-180:]
+        history = dedupe_prediction_history(history, max_days=180)
 
         history_path.write_text(
             json.dumps(history, indent=2, ensure_ascii=False), encoding="utf-8"

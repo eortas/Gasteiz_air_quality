@@ -219,3 +219,40 @@ def test_train_rolling_splits_and_choose_weights_constraints():
     assert all(x >= 0.0 for x in w)
     assert sum(w) <= 1.000001
     assert w[0] > w[2] and w[1] > w[2]
+
+
+def test_dedupe_prediction_history_preserves_on_time_over_daytime_rerun():
+    """Verificamos que reejecuciones diurnas no sobrescriben la emisión nocturna previa."""
+    on_time = {
+        "prediction_date": "2026-12-12",
+        "source_date": "2026-12-11",
+        "generated_at": "2026-12-11T21:10:09+00:00",
+        "run_type": "production",
+        "predictions": {"NO2_zbe_d1": 18.4},
+    }
+    late_rerun = {
+        "prediction_date": "2026-12-12",
+        "source_date": "2026-12-11",
+        "generated_at": "2026-12-12T11:20:35+00:00",
+        "run_type": "production",
+        "predictions": {"NO2_zbe_d1": 19.1},
+    }
+    newer_on_time = {
+        "prediction_date": "2026-12-12",
+        "source_date": "2026-12-11",
+        "generated_at": "2026-12-11T22:05:00+00:00",
+        "run_type": "production",
+        "predictions": {"NO2_zbe_d1": 18.6},
+    }
+
+    deduped = predict_mod.dedupe_prediction_history([on_time, late_rerun])
+    assert len(deduped) == 1
+    assert deduped[0]["generated_at"] == on_time["generated_at"]
+    assert deduped[0]["predictions"]["NO2_zbe_d1"] == 18.4
+
+    # Entre dos emisiones válidas previas a medianoche UTC, prevalece la más reciente.
+    deduped_newer = predict_mod.dedupe_prediction_history([late_rerun, on_time, newer_on_time])
+    assert len(deduped_newer) == 1
+    assert deduped_newer[0]["generated_at"] == newer_on_time["generated_at"]
+    assert deduped_newer[0]["predictions"]["NO2_zbe_d1"] == 18.6
+
