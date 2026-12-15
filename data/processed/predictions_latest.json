@@ -1,23 +1,23 @@
 {
-  "prediction_date": "2026-12-14",
+  "prediction_date": "2026-12-15",
   "prediction_dates": {
-    "d1": "2026-12-14",
-    "d2": "2026-12-15"
+    "d1": "2026-12-15",
+    "d2": "2026-12-16"
   },
   "forecast_horizons_days": [
     1,
     2
   ],
-  "generated_at": "2026-12-14T10:13:08.453442+00:00",
+  "generated_at": "2026-12-15T15:35:49.841102+00:00",
   "model_version": "forecast_v10",
   "run_type": "production",
-  "source_date": "2026-12-13",
-  "weather_source": "open-meteo",
+  "source_date": "2026-12-14",
+  "weather_source": "fallback",
   "targets": {
     "NO2_zbe_d1": {
-      "prediction": 10.59,
-      "lower": 5.27,
-      "upper": 16.76,
+      "prediction": 9.48,
+      "lower": 4.72,
+      "upper": 15.01,
       "rmse_cv": 1.528,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -25,28 +25,30 @@
       "quality_gate": "passed",
       "skill_vs_persistence": 0.2033,
       "interval_method": "asymmetric_normalized_conformal_90",
+      "baseline_imputed": false,
+      "baseline_source": "NO2_zbe",
       "foresight": {
-        "base_value": 8.85,
+        "base_value": 8.5,
         "positive_top": [
           {
-            "feature": "exp_traffic_delta_d1",
-            "value": 0.72
-          },
-          {
             "feature": "NO2_zbe_evening_ratio",
-            "value": 0.65
+            "value": 0.67
           },
           {
-            "feature": "NO2_zbe_momentum_1d",
-            "value": 0.51
-          },
-          {
-            "feature": "fc_HDD_d1",
+            "feature": "traffic_volume_lag_1d",
             "value": 0.22
           },
           {
-            "feature": "fc_HDD_delta_d1",
-            "value": 0.21
+            "feature": "fc_HDD_d1",
+            "value": 0.2
+          },
+          {
+            "feature": "NO2_zbe_anomaly_7d",
+            "value": 0.19
+          },
+          {
+            "feature": "blh_evening",
+            "value": 0.17
           }
         ],
         "negative_top": [
@@ -56,32 +58,32 @@
           },
           {
             "feature": "NO2_zbe",
-            "value": -0.31
+            "value": -0.27
           },
           {
-            "feature": "NO2_spatial_grad",
-            "value": -0.23
+            "feature": "NO2_out_intraday_slope",
+            "value": -0.17
           },
           {
-            "feature": "NO2_out_lag_1d",
-            "value": -0.2
+            "feature": "NO2_out",
+            "value": -0.11
           },
           {
-            "feature": "fc_wind_direction_10m_d1",
-            "value": -0.2
+            "feature": "fc_HDD_evening_d1",
+            "value": -0.1
           }
         ],
         "narrative": {
-          "es": "Para mañana se estima una concentración de NO2 de 10.6 µg/m³ en la zona ZBE, partiendo de una referencia de 8.8 µg/m³. El repunte o mantenimiento de niveles responde principalmente a factores como exp traffic delta d1 (+0.72), tendencia vespertina (19-21h) de NO2 en ZBE (+0.65), NO2 zbe momentum 1d (+0.51).\n\nEn sentido contrario, elementos como altura de mezcla atmosférica (-0.40), nivel actual de NO2 en ZBE (-0.31), NO2 spatial grad (-0.23) ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz.",
-          "eu": "Bihar NO2 kontzentrazioa 10.6 µg/m³-koa izatea aurreikusten da ZBE eremuan, 8.8 µg/m³-ko oinarritik abiatuta. Joera horretan exp traffic delta d1 (+0.72), tendencia vespertina (19-21h) de NO2 en ZBE (+0.65), NO2 zbe momentum 1d (+0.51) bezalako faktoreek eragiten dute bereziki.\n\nAldiz, altura de mezcla atmosférica (-0.40), nivel actual de NO2 en ZBE (-0.31), NO2 spatial grad (-0.23) bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
+          "es": "Para mañana se estima una concentración de NO2 de 9.5 µg/m³ en la zona ZBE, partiendo de una referencia de 8.5 µg/m³. El repunte o mantenimiento de niveles responde principalmente a factores como tendencia vespertina (19-21h) de NO2 en ZBE (+0.67), tráfico de ayer (+0.22), demanda de calefacción prevista (+0.20).\n\nEn sentido contrario, elementos como altura de mezcla atmosférica (-0.40), nivel actual de NO2 en ZBE (-0.27), NO2 out intraday slope (-0.17) ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz.",
+          "eu": "Bihar NO2 kontzentrazioa 9.5 µg/m³-koa izatea aurreikusten da ZBE eremuan, 8.5 µg/m³-ko oinarritik abiatuta. Joera horretan tendencia vespertina (19-21h) de NO2 en ZBE (+0.67), tráfico de ayer (+0.22), demanda de calefacción prevista (+0.20) bezalako faktoreek eragiten dute bereziki.\n\nAldiz, altura de mezcla atmosférica (-0.40), nivel actual de NO2 en ZBE (-0.27), NO2 out intraday slope (-0.17) bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
         },
         "explanation_method": "weighted_additive_components"
       }
     },
     "NO2_out_d1": {
-      "prediction": 12.11,
-      "lower": 7.56,
-      "upper": 20.03,
+      "prediction": 11.25,
+      "lower": 7.02,
+      "upper": 18.59,
       "rmse_cv": 2.08,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -89,63 +91,65 @@
       "quality_gate": "passed",
       "skill_vs_persistence": 0.2539,
       "interval_method": "asymmetric_normalized_conformal_90",
+      "baseline_imputed": false,
+      "baseline_source": "NO2_out",
       "foresight": {
-        "base_value": 7.88,
+        "base_value": 9.27,
         "positive_top": [
           {
-            "feature": "exp_traffic_delta_d1",
-            "value": 0.45
+            "feature": "NO2_out_evening_ratio",
+            "value": 0.39
           },
           {
-            "feature": "d1_workday_transition",
-            "value": 0.44
+            "feature": "traffic_volume_lag_1d",
+            "value": 0.3
           },
           {
-            "feature": "NO2_zbe_momentum_1d",
-            "value": 0.37
+            "feature": "wind_evening",
+            "value": 0.26
           },
           {
-            "feature": "NO2_spatial_grad",
-            "value": 0.35
+            "feature": "fc_HDD_d1",
+            "value": 0.25
           },
           {
-            "feature": "fc_HDD_delta_d1",
-            "value": 0.33
+            "feature": "NO2_out_anomaly_7d",
+            "value": 0.23
           }
         ],
         "negative_top": [
           {
             "feature": "fc_vapour_pressure_deficit_d1",
-            "value": -0.42
+            "value": -0.4
           },
           {
-            "feature": "NO2_out_lag_1d",
-            "value": -0.33
-          },
-          {
-            "feature": "boundary_layer_height",
+            "feature": "NO2_out",
             "value": -0.21
           },
           {
-            "feature": "gv_regional_no2_lag_1d",
+            "feature": "boundary_layer_height",
             "value": -0.19
           },
           {
-            "feature": "fc_wind_direction_10m_d1",
+            "feature": "NO2_out_intraday_slope",
             "value": -0.19
+          },
+          {
+            "feature": "gv_regional_no2_lag_1d",
+            "value": -0.18
           }
         ],
         "narrative": {
-          "es": "Para mañana se estima una concentración de NO2 de 12.1 µg/m³ en la zona OUT, partiendo de una referencia de 7.9 µg/m³. El repunte o mantenimiento de niveles responde principalmente a factores como exp traffic delta d1 (+0.45), transición laboral/fin de semana (+0.44), NO2 zbe momentum 1d (+0.37).\n\nEn sentido contrario, elementos como fc vapour pressure deficit d1 (-0.42), NO2 out lag 1d (-0.33), altura de mezcla atmosférica (-0.21) ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz.",
-          "eu": "Bihar NO2 kontzentrazioa 12.1 µg/m³-koa izatea aurreikusten da OUT eremuan, 7.9 µg/m³-ko oinarritik abiatuta. Joera horretan exp traffic delta d1 (+0.45), transición laboral/fin de semana (+0.44), NO2 zbe momentum 1d (+0.37) bezalako faktoreek eragiten dute bereziki.\n\nAldiz, fc vapour pressure deficit d1 (-0.42), NO2 out lag 1d (-0.33), altura de mezcla atmosférica (-0.21) bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
+          "es": "Para mañana se estima una concentración de NO2 de 11.2 µg/m³ en la zona OUT, partiendo de una referencia de 9.3 µg/m³. El repunte o mantenimiento de niveles responde principalmente a factores como tendencia vespertina (19-21h) de NO2 exterior (+0.39), tráfico de ayer (+0.30), wind evening (+0.26).\n\nEn sentido contrario, elementos como fc vapour pressure deficit d1 (-0.40), nivel actual de NO2 exterior (-0.21), altura de mezcla atmosférica (-0.19) ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz.",
+          "eu": "Bihar NO2 kontzentrazioa 11.2 µg/m³-koa izatea aurreikusten da OUT eremuan, 9.3 µg/m³-ko oinarritik abiatuta. Joera horretan tendencia vespertina (19-21h) de NO2 exterior (+0.39), tráfico de ayer (+0.30), wind evening (+0.26) bezalako faktoreek eragiten dute bereziki.\n\nAldiz, fc vapour pressure deficit d1 (-0.40), nivel actual de NO2 exterior (-0.21), altura de mezcla atmosférica (-0.19) bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
         },
         "explanation_method": "weighted_additive_components"
       }
     },
     "PM10_zbe_d1": {
-      "prediction": 8.15,
-      "lower": 4.86,
-      "upper": 11.87,
+      "prediction": 12.51,
+      "lower": 7.46,
+      "upper": 18.23,
       "rmse_cv": 3.8091,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -153,63 +157,65 @@
       "quality_gate": "passed",
       "skill_vs_persistence": 0.2975,
       "interval_method": "asymmetric_normalized_conformal_90",
+      "baseline_imputed": true,
+      "baseline_source": "PM10_out",
       "foresight": {
-        "base_value": 5.68,
+        "base_value": 7.57,
         "positive_top": [
           {
-            "feature": "PM10_zbe",
-            "value": 0.43
-          },
-          {
-            "feature": "PM10_out",
-            "value": 0.21
-          },
-          {
-            "feature": "PM10_zbe_evening_ratio",
-            "value": 0.2
-          },
-          {
-            "feature": "wind_evening",
-            "value": 0.2
+            "feature": "PM10_out_intraday_slope",
+            "value": 2.72
           },
           {
             "feature": "PM10_out_evening_ratio",
-            "value": 0.2
+            "value": 0.97
+          },
+          {
+            "feature": "HDD_lag_7d",
+            "value": 0.29
+          },
+          {
+            "feature": "PM10_zbe",
+            "value": 0.23
+          },
+          {
+            "feature": "wind_evening",
+            "value": 0.22
           }
         ],
         "negative_top": [
           {
-            "feature": "PM10_out_intraday_slope",
-            "value": -0.23
-          },
-          {
-            "feature": "PM10_zbe_intraday_slope",
-            "value": -0.19
+            "feature": "fc_temp_range_d1",
+            "value": -0.28
           },
           {
             "feature": "PM10_zbe_roll_max_3d",
-            "value": -0.16
+            "value": -0.15
           },
           {
-            "feature": "traffic_volume_lag_7d",
-            "value": -0.14
+            "feature": "NO2_zbe",
+            "value": -0.11
           },
           {
-            "feature": "traffic_zbe_vol_per_sensor",
-            "value": -0.12
+            "feature": "PM10_zbe_roll_mean_30d",
+            "value": -0.11
+          },
+          {
+            "feature": "PM10_zbe_intraday_slope",
+            "value": -0.1
           }
         ],
         "narrative": {
-          "es": "Para mañana se estima una concentración de PM10 de 8.1 µg/m³ en la zona ZBE, partiendo de una referencia de 5.7 µg/m³. El repunte o mantenimiento de niveles responde principalmente a factores como nivel actual de PM10 en ZBE (+0.43), nivel actual de PM10 exterior (+0.21), PM10 zbe evening ratio (+0.20).\n\nEn sentido contrario, elementos como PM10 out intraday slope (-0.23), PM10 zbe intraday slope (-0.19), PM10 zbe roll max 3d (-0.16) ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz.",
-          "eu": "Bihar PM10 kontzentrazioa 8.1 µg/m³-koa izatea aurreikusten da ZBE eremuan, 5.7 µg/m³-ko oinarritik abiatuta. Joera horretan nivel actual de PM10 en ZBE (+0.43), nivel actual de PM10 exterior (+0.21), PM10 zbe evening ratio (+0.20) bezalako faktoreek eragiten dute bereziki.\n\nAldiz, PM10 out intraday slope (-0.23), PM10 zbe intraday slope (-0.19), PM10 zbe roll max 3d (-0.16) bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
+          "es": "Para mañana se estima una concentración de PM10 de 12.5 µg/m³ en la zona ZBE, partiendo de una referencia de 7.6 µg/m³. El repunte o mantenimiento de niveles responde principalmente a factores como PM10 out intraday slope (+2.72), PM10 out evening ratio (+0.97), HDD lag 7d (+0.29).\n\nEn sentido contrario, elementos como fc temp range d1 (-0.28), PM10 zbe roll max 3d (-0.15), nivel actual de NO2 en ZBE (-0.11) ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz.",
+          "eu": "Bihar PM10 kontzentrazioa 12.5 µg/m³-koa izatea aurreikusten da ZBE eremuan, 7.6 µg/m³-ko oinarritik abiatuta. Joera horretan PM10 out intraday slope (+2.72), PM10 out evening ratio (+0.97), HDD lag 7d (+0.29) bezalako faktoreek eragiten dute bereziki.\n\nAldiz, fc temp range d1 (-0.28), PM10 zbe roll max 3d (-0.15), nivel actual de NO2 en ZBE (-0.11) bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
         },
         "explanation_method": "weighted_additive_components"
       }
     },
     "PM10_out_d1": {
-      "prediction": 7.61,
-      "lower": 4.18,
-      "upper": 11.25,
+      "prediction": 14.83,
+      "lower": 8.15,
+      "upper": 21.94,
       "rmse_cv": 3.185,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -217,63 +223,65 @@
       "quality_gate": "passed",
       "skill_vs_persistence": 0.3086,
       "interval_method": "asymmetric_normalized_conformal_90",
+      "baseline_imputed": false,
+      "baseline_source": "PM10_out",
       "foresight": {
-        "base_value": 5.88,
+        "base_value": 7.49,
         "positive_top": [
           {
-            "feature": "PM10_out",
-            "value": 0.27
+            "feature": "PM10_out_intraday_slope",
+            "value": 4.4
           },
           {
             "feature": "PM10_out_evening_ratio",
-            "value": 0.25
+            "value": 1.7
           },
           {
-            "feature": "PM10_out_lag_1d",
+            "feature": "HDD_lag_7d",
+            "value": 0.27
+          },
+          {
+            "feature": "HDD_acum_14d",
             "value": 0.24
           },
           {
-            "feature": "PM10_zbe",
-            "value": 0.21
-          },
-          {
-            "feature": "fc_stagnation_hours_d1",
-            "value": 0.2
+            "feature": "wind_evening",
+            "value": 0.19
           }
         ],
         "negative_top": [
           {
-            "feature": "PM10_out_intraday_slope",
-            "value": -0.42
+            "feature": "fc_temp_range_d1",
+            "value": -0.19
+          },
+          {
+            "feature": "PM10_zbe_roll_max_3d",
+            "value": -0.14
+          },
+          {
+            "feature": "PM10_zbe_intraday_slope",
+            "value": -0.09
+          },
+          {
+            "feature": "traffic_volume_lag_1d",
+            "value": -0.09
           },
           {
             "feature": "traffic_volume_lag_7d",
-            "value": -0.21
-          },
-          {
-            "feature": "PM10_zbe_lag_7d",
-            "value": -0.2
-          },
-          {
-            "feature": "PM10_spatial_grad",
-            "value": -0.16
-          },
-          {
-            "feature": "fc_wind_gusts_10m_d1",
-            "value": -0.14
+            "value": -0.08
           }
         ],
         "narrative": {
-          "es": "Para mañana se estima una concentración de PM10 de 7.6 µg/m³ en la zona OUT, partiendo de una referencia de 5.9 µg/m³. El repunte o mantenimiento de niveles responde principalmente a factores como nivel actual de PM10 exterior (+0.27), PM10 out evening ratio (+0.25), PM10 out lag 1d (+0.24).\n\nEn sentido contrario, elementos como PM10 out intraday slope (-0.42), traffic volume lag 7d (-0.21), PM10 zbe lag 7d (-0.20) ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz.",
-          "eu": "Bihar PM10 kontzentrazioa 7.6 µg/m³-koa izatea aurreikusten da OUT eremuan, 5.9 µg/m³-ko oinarritik abiatuta. Joera horretan nivel actual de PM10 exterior (+0.27), PM10 out evening ratio (+0.25), PM10 out lag 1d (+0.24) bezalako faktoreek eragiten dute bereziki.\n\nAldiz, PM10 out intraday slope (-0.42), traffic volume lag 7d (-0.21), PM10 zbe lag 7d (-0.20) bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
+          "es": "Para mañana se estima una concentración de PM10 de 14.8 µg/m³ en la zona OUT, partiendo de una referencia de 7.5 µg/m³. El repunte o mantenimiento de niveles responde principalmente a factores como PM10 out intraday slope (+4.40), PM10 out evening ratio (+1.70), HDD lag 7d (+0.27).\n\nEn sentido contrario, elementos como fc temp range d1 (-0.19), PM10 zbe roll max 3d (-0.14), PM10 zbe intraday slope (-0.09) ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz.",
+          "eu": "Bihar PM10 kontzentrazioa 14.8 µg/m³-koa izatea aurreikusten da OUT eremuan, 7.5 µg/m³-ko oinarritik abiatuta. Joera horretan PM10 out intraday slope (+4.40), PM10 out evening ratio (+1.70), HDD lag 7d (+0.27) bezalako faktoreek eragiten dute bereziki.\n\nAldiz, fc temp range d1 (-0.19), PM10 zbe roll max 3d (-0.14), PM10 zbe intraday slope (-0.09) bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
         },
         "explanation_method": "weighted_additive_components"
       }
     },
     "PM2.5_zbe_d1": {
-      "prediction": 5.4,
-      "lower": 3.11,
-      "upper": 7.58,
+      "prediction": 11.15,
+      "lower": 6.43,
+      "upper": 15.68,
       "rmse_cv": 2.0141,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -281,63 +289,65 @@
       "quality_gate": "passed",
       "skill_vs_persistence": 0.3531,
       "interval_method": "asymmetric_normalized_conformal_90",
+      "baseline_imputed": true,
+      "baseline_source": "PM2.5_out",
       "foresight": {
-        "base_value": 4.05,
+        "base_value": 6.08,
         "positive_top": [
           {
-            "feature": "blh_evening",
-            "value": 0.2
+            "feature": "PM2.5_out_intraday_slope",
+            "value": 3.5
           },
           {
-            "feature": "PM2.5_zbe",
-            "value": 0.18
-          },
-          {
-            "feature": "PM2.5_zbe_evening_ratio",
-            "value": 0.16
+            "feature": "PM2.5_out_evening_ratio",
+            "value": 0.54
           },
           {
             "feature": "wind_evening",
-            "value": 0.15
+            "value": 0.17
           },
           {
-            "feature": "fc_relative_humidity_2m_d1",
-            "value": 0.14
+            "feature": "blh_evening",
+            "value": 0.17
+          },
+          {
+            "feature": "HDD_acum_14d",
+            "value": 0.13
           }
         ],
         "negative_top": [
           {
-            "feature": "PM2.5_out_intraday_slope",
-            "value": -0.42
+            "feature": "fc_temp_range_d1",
+            "value": -0.21
           },
           {
-            "feature": "PM2.5_zbe_momentum_1d",
-            "value": -0.19
+            "feature": "NO2_zbe",
+            "value": -0.07
           },
           {
             "feature": "traffic_volume_lag_7d",
-            "value": -0.15
+            "value": -0.07
           },
           {
-            "feature": "exp_traffic_delta_d1",
-            "value": -0.11
+            "feature": "PM2.5_out_roll_std_14d",
+            "value": -0.07
           },
           {
-            "feature": "traffic_zbe_vol_per_sensor",
-            "value": -0.09
+            "feature": "vapour_pressure_deficit",
+            "value": -0.06
           }
         ],
         "narrative": {
-          "es": "Para mañana se estima una concentración de PM2.5 de 5.4 µg/m³ en la zona ZBE, partiendo de una referencia de 4.1 µg/m³. El repunte o mantenimiento de niveles responde principalmente a factores como blh evening (+0.20), nivel actual de PM2.5 en ZBE (+0.18), PM2.5 zbe evening ratio (+0.16).\n\nEn sentido contrario, elementos como PM2.5 out intraday slope (-0.42), PM2.5 zbe momentum 1d (-0.19), traffic volume lag 7d (-0.15) ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz.",
-          "eu": "Bihar PM2.5 kontzentrazioa 5.4 µg/m³-koa izatea aurreikusten da ZBE eremuan, 4.1 µg/m³-ko oinarritik abiatuta. Joera horretan blh evening (+0.20), nivel actual de PM2.5 en ZBE (+0.18), PM2.5 zbe evening ratio (+0.16) bezalako faktoreek eragiten dute bereziki.\n\nAldiz, PM2.5 out intraday slope (-0.42), PM2.5 zbe momentum 1d (-0.19), traffic volume lag 7d (-0.15) bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
+          "es": "Para mañana se estima una concentración de PM2.5 de 11.2 µg/m³ en la zona ZBE, partiendo de una referencia de 6.1 µg/m³. El repunte o mantenimiento de niveles responde principalmente a factores como PM2.5 out intraday slope (+3.50), PM2.5 out evening ratio (+0.54), wind evening (+0.17).\n\nEn sentido contrario, elementos como fc temp range d1 (-0.21), nivel actual de NO2 en ZBE (-0.07), traffic volume lag 7d (-0.07) ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz.",
+          "eu": "Bihar PM2.5 kontzentrazioa 11.2 µg/m³-koa izatea aurreikusten da ZBE eremuan, 6.1 µg/m³-ko oinarritik abiatuta. Joera horretan PM2.5 out intraday slope (+3.50), PM2.5 out evening ratio (+0.54), wind evening (+0.17) bezalako faktoreek eragiten dute bereziki.\n\nAldiz, fc temp range d1 (-0.21), nivel actual de NO2 en ZBE (-0.07), traffic volume lag 7d (-0.07) bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
         },
         "explanation_method": "weighted_additive_components"
       }
     },
     "PM2.5_out_d1": {
-      "prediction": 6.05,
-      "lower": 3.3,
-      "upper": 8.47,
+      "prediction": 11.61,
+      "lower": 6.34,
+      "upper": 16.27,
       "rmse_cv": 2.1789,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -345,63 +355,65 @@
       "quality_gate": "passed",
       "skill_vs_persistence": 0.3516,
       "interval_method": "asymmetric_normalized_conformal_90",
+      "baseline_imputed": false,
+      "baseline_source": "PM2.5_out",
       "foresight": {
-        "base_value": 4.84,
+        "base_value": 6.12,
         "positive_top": [
           {
-            "feature": "fc_stagnation_hours_d1",
-            "value": 0.21
-          },
-          {
-            "feature": "blh_evening",
-            "value": 0.16
+            "feature": "PM2.5_out_intraday_slope",
+            "value": 3.57
           },
           {
             "feature": "PM2.5_out_evening_ratio",
-            "value": 0.16
+            "value": 1.02
           },
           {
-            "feature": "PM10_out",
-            "value": 0.12
+            "feature": "blh_evening",
+            "value": 0.14
           },
           {
             "feature": "HDD_lag_7d",
+            "value": 0.12
+          },
+          {
+            "feature": "fc_relative_humidity_2m_d1",
             "value": 0.11
           }
         ],
         "negative_top": [
           {
-            "feature": "PM2.5_out_intraday_slope",
-            "value": -0.45
+            "feature": "fc_temp_range_d1",
+            "value": -0.13
           },
           {
             "feature": "traffic_volume_lag_7d",
-            "value": -0.14
+            "value": -0.07
           },
           {
-            "feature": "domingo_invierno",
-            "value": -0.11
+            "feature": "fc_sunshine_duration_d1",
+            "value": -0.05
           },
           {
-            "feature": "PM2.5_zbe_momentum_1d",
-            "value": -0.1
+            "feature": "NO2_zbe",
+            "value": -0.05
           },
           {
-            "feature": "PM2.5_spatial_grad",
-            "value": -0.08
+            "feature": "fc_cloud_cover_d1",
+            "value": -0.05
           }
         ],
         "narrative": {
-          "es": "Para mañana se estima una concentración de PM2.5 de 6.0 µg/m³ en la zona OUT, partiendo de una referencia de 4.8 µg/m³. El repunte o mantenimiento de niveles responde principalmente a factores como horas de calma atmosférica previstas (+0.21), blh evening (+0.16), PM2.5 out evening ratio (+0.16).\n\nEn sentido contrario, elementos como PM2.5 out intraday slope (-0.45), traffic volume lag 7d (-0.14), domingo invierno (-0.11) ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz.",
-          "eu": "Bihar PM2.5 kontzentrazioa 6.0 µg/m³-koa izatea aurreikusten da OUT eremuan, 4.8 µg/m³-ko oinarritik abiatuta. Joera horretan horas de calma atmosférica previstas (+0.21), blh evening (+0.16), PM2.5 out evening ratio (+0.16) bezalako faktoreek eragiten dute bereziki.\n\nAldiz, PM2.5 out intraday slope (-0.45), traffic volume lag 7d (-0.14), domingo invierno (-0.11) bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
+          "es": "Para mañana se estima una concentración de PM2.5 de 11.6 µg/m³ en la zona OUT, partiendo de una referencia de 6.1 µg/m³. El repunte o mantenimiento de niveles responde principalmente a factores como PM2.5 out intraday slope (+3.57), PM2.5 out evening ratio (+1.02), blh evening (+0.14).\n\nEn sentido contrario, elementos como fc temp range d1 (-0.13), traffic volume lag 7d (-0.07), insolación prevista (-0.05) ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz.",
+          "eu": "Bihar PM2.5 kontzentrazioa 11.6 µg/m³-koa izatea aurreikusten da OUT eremuan, 6.1 µg/m³-ko oinarritik abiatuta. Joera horretan PM2.5 out intraday slope (+3.57), PM2.5 out evening ratio (+1.02), blh evening (+0.14) bezalako faktoreek eragiten dute bereziki.\n\nAldiz, fc temp range d1 (-0.13), traffic volume lag 7d (-0.07), insolación prevista (-0.05) bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
         },
         "explanation_method": "weighted_additive_components"
       }
     },
     "NO2_zbe_d2": {
-      "prediction": 10.86,
-      "lower": 5.17,
-      "upper": 18.81,
+      "prediction": 9.09,
+      "lower": 4.33,
+      "upper": 15.75,
       "rmse_cv": 1.6556,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -409,63 +421,65 @@
       "quality_gate": "passed",
       "skill_vs_persistence": 0.2128,
       "interval_method": "asymmetric_normalized_conformal_90",
+      "baseline_imputed": false,
+      "baseline_source": "NO2_zbe",
       "foresight": {
-        "base_value": 8.91,
+        "base_value": 8.57,
         "positive_top": [
           {
-            "feature": "exp_traffic_delta_d2",
-            "value": 0.38
-          },
-          {
-            "feature": "NO2_zbe_momentum_1d",
-            "value": 0.3
-          },
-          {
             "feature": "NO2_zbe_evening_ratio",
-            "value": 0.24
+            "value": 0.25
           },
           {
-            "feature": "fc_HDD_delta_d2",
+            "feature": "NO2_zbe_anomaly_7d",
             "value": 0.21
           },
           {
-            "feature": "fc_dew_point_d2",
-            "value": 0.21
+            "feature": "fc_HDD_d2",
+            "value": 0.17
+          },
+          {
+            "feature": "HDD",
+            "value": 0.16
+          },
+          {
+            "feature": "NO2_out_evening_ratio",
+            "value": 0.15
           }
         ],
         "negative_top": [
           {
             "feature": "NO2_zbe",
-            "value": -0.37
+            "value": -0.36
           },
           {
             "feature": "NO2_zbe_evening_3h",
-            "value": -0.19
-          },
-          {
-            "feature": "NO2_zbe_lag_1d",
             "value": -0.18
           },
           {
-            "feature": "NO2_spatial_grad",
-            "value": -0.15
+            "feature": "NO2_out",
+            "value": -0.12
+          },
+          {
+            "feature": "wind_evening",
+            "value": -0.11
           },
           {
             "feature": "NO2_out_lag_3d",
-            "value": -0.12
+            "value": -0.11
           }
         ],
         "narrative": {
-          "es": "Para pasado mañana se estima una concentración de NO2 de 10.9 µg/m³ en la zona ZBE, partiendo de una referencia de 8.9 µg/m³. El repunte o mantenimiento de niveles responde principalmente a factores como exp traffic delta d2 (+0.38), NO2 zbe momentum 1d (+0.30), tendencia vespertina (19-21h) de NO2 en ZBE (+0.24).\n\nEn sentido contrario, elementos como nivel actual de NO2 en ZBE (-0.37), NO2 vespertino (19-21h) en ZBE (-0.19), NO2 zbe lag 1d (-0.18) ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz.",
-          "eu": "Etzi NO2 kontzentrazioa 10.9 µg/m³-koa izatea aurreikusten da ZBE eremuan, 8.9 µg/m³-ko oinarritik abiatuta. Joera horretan exp traffic delta d2 (+0.38), NO2 zbe momentum 1d (+0.30), tendencia vespertina (19-21h) de NO2 en ZBE (+0.24) bezalako faktoreek eragiten dute bereziki.\n\nAldiz, nivel actual de NO2 en ZBE (-0.37), NO2 vespertino (19-21h) en ZBE (-0.19), NO2 zbe lag 1d (-0.18) bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
+          "es": "Para pasado mañana se estima una concentración de NO2 de 9.1 µg/m³ en la zona ZBE, partiendo de una referencia de 8.6 µg/m³. El repunte o mantenimiento de niveles responde principalmente a factores como tendencia vespertina (19-21h) de NO2 en ZBE (+0.25), anomalía de NO2 frente a su media 7d (+0.21), demanda de calefacción prevista (+0.17).\n\nEn sentido contrario, elementos como nivel actual de NO2 en ZBE (-0.36), NO2 vespertino (19-21h) en ZBE (-0.18), nivel actual de NO2 exterior (-0.12) ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz.",
+          "eu": "Etzi NO2 kontzentrazioa 9.1 µg/m³-koa izatea aurreikusten da ZBE eremuan, 8.6 µg/m³-ko oinarritik abiatuta. Joera horretan tendencia vespertina (19-21h) de NO2 en ZBE (+0.25), anomalía de NO2 frente a su media 7d (+0.21), demanda de calefacción prevista (+0.17) bezalako faktoreek eragiten dute bereziki.\n\nAldiz, nivel actual de NO2 en ZBE (-0.36), NO2 vespertino (19-21h) en ZBE (-0.18), nivel actual de NO2 exterior (-0.12) bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
         },
         "explanation_method": "weighted_additive_components"
       }
     },
     "NO2_out_d2": {
-      "prediction": 13.32,
-      "lower": 7.2,
-      "upper": 25.83,
+      "prediction": 11.63,
+      "lower": 6.29,
+      "upper": 22.55,
       "rmse_cv": 2.8403,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -473,63 +487,65 @@
       "quality_gate": "passed",
       "skill_vs_persistence": 0.2609,
       "interval_method": "asymmetric_normalized_conformal_90",
+      "baseline_imputed": false,
+      "baseline_source": "NO2_out",
       "foresight": {
-        "base_value": 7.96,
+        "base_value": 9.34,
         "positive_top": [
           {
-            "feature": "NO2_out_momentum_1d",
-            "value": 0.52
+            "feature": "NO2_zbe_intraday_slope",
+            "value": 0.36
+          },
+          {
+            "feature": "HDD",
+            "value": 0.34
           },
           {
             "feature": "NO2_out_anomaly_7d",
-            "value": 0.51
+            "value": 0.33
           },
           {
-            "feature": "exp_traffic_delta_d2",
-            "value": 0.43
+            "feature": "fc_HDD_d2",
+            "value": 0.3
           },
           {
-            "feature": "fc_cloud_cover_d2",
-            "value": 0.41
-          },
-          {
-            "feature": "fc_wind_gusts_10m_d2",
-            "value": 0.4
+            "feature": "fc_shortwave_radiation_d2",
+            "value": 0.29
           }
         ],
         "negative_top": [
           {
-            "feature": "NO2_out_lag_1d",
-            "value": -0.34
+            "feature": "fc_vapour_pressure_deficit_d2",
+            "value": -0.43
+          },
+          {
+            "feature": "NO2_out",
+            "value": -0.3
           },
           {
             "feature": "gv_regional_no2_roll_mean_3d",
-            "value": -0.32
+            "value": -0.27
           },
           {
-            "feature": "NO2_zbe_lag_1d",
-            "value": -0.16
+            "feature": "NO2_out_evening_3h",
+            "value": -0.17
           },
           {
-            "feature": "HDD_acum_7d",
+            "feature": "NO2_out_intraday_slope",
             "value": -0.15
-          },
-          {
-            "feature": "NO2_out_roll_std_7d",
-            "value": -0.14
           }
         ],
         "narrative": {
-          "es": "Para pasado mañana se estima una concentración de NO2 de 13.3 µg/m³ en la zona OUT, partiendo de una referencia de 8.0 µg/m³. El repunte o mantenimiento de niveles responde principalmente a factores como NO2 out momentum 1d (+0.52), NO2 out anomaly 7d (+0.51), exp traffic delta d2 (+0.43).\n\nEn sentido contrario, elementos como NO2 out lag 1d (-0.34), gv regional no2 roll mean 3d (-0.32), NO2 zbe lag 1d (-0.16) ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz.",
-          "eu": "Etzi NO2 kontzentrazioa 13.3 µg/m³-koa izatea aurreikusten da OUT eremuan, 8.0 µg/m³-ko oinarritik abiatuta. Joera horretan NO2 out momentum 1d (+0.52), NO2 out anomaly 7d (+0.51), exp traffic delta d2 (+0.43) bezalako faktoreek eragiten dute bereziki.\n\nAldiz, NO2 out lag 1d (-0.34), gv regional no2 roll mean 3d (-0.32), NO2 zbe lag 1d (-0.16) bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
+          "es": "Para pasado mañana se estima una concentración de NO2 de 11.6 µg/m³ en la zona OUT, partiendo de una referencia de 9.3 µg/m³. El repunte o mantenimiento de niveles responde principalmente a factores como NO2 zbe intraday slope (+0.36), HDD (+0.34), NO2 out anomaly 7d (+0.33).\n\nEn sentido contrario, elementos como fc vapour pressure deficit d2 (-0.43), nivel actual de NO2 exterior (-0.30), gv regional no2 roll mean 3d (-0.27) ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz.",
+          "eu": "Etzi NO2 kontzentrazioa 11.6 µg/m³-koa izatea aurreikusten da OUT eremuan, 9.3 µg/m³-ko oinarritik abiatuta. Joera horretan NO2 zbe intraday slope (+0.36), HDD (+0.34), NO2 out anomaly 7d (+0.33) bezalako faktoreek eragiten dute bereziki.\n\nAldiz, fc vapour pressure deficit d2 (-0.43), nivel actual de NO2 exterior (-0.30), gv regional no2 roll mean 3d (-0.27) bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
         },
         "explanation_method": "weighted_additive_components"
       }
     },
     "PM10_zbe_d2": {
-      "prediction": 10.09,
-      "lower": 4.15,
-      "upper": 16.09,
+      "prediction": 11.12,
+      "lower": 4.58,
+      "upper": 17.74,
       "rmse_cv": 6.012,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -537,63 +553,65 @@
       "quality_gate": "passed",
       "skill_vs_persistence": 0.1862,
       "interval_method": "asymmetric_normalized_conformal_90",
+      "baseline_imputed": true,
+      "baseline_source": "PM10_out",
       "foresight": {
-        "base_value": 5.57,
+        "base_value": 7.46,
         "positive_top": [
           {
             "feature": "PM10_zbe",
-            "value": 0.89
+            "value": 0.73
+          },
+          {
+            "feature": "PM10_out_intraday_slope",
+            "value": 0.71
+          },
+          {
+            "feature": "HDD_lag_7d",
+            "value": 0.29
           },
           {
             "feature": "PM10_out",
-            "value": 0.41
-          },
-          {
-            "feature": "fc_pressure_msl_d2",
-            "value": 0.29
-          },
-          {
-            "feature": "PM10_out_lag_1d",
-            "value": 0.29
-          },
-          {
-            "feature": "PM10_zbe_lag_1d",
             "value": 0.25
+          },
+          {
+            "feature": "exp_traffic_occupancy_d2",
+            "value": 0.22
           }
         ],
         "negative_top": [
-          {
-            "feature": "traffic_occupancy_lag_2d",
-            "value": -0.21
-          },
           {
             "feature": "PM10_zbe_roll_max_3d",
             "value": -0.18
           },
           {
-            "feature": "traffic_volume_lag_7d",
+            "feature": "fc_temp_range_d2",
             "value": -0.17
           },
           {
-            "feature": "NO2_zbe",
+            "feature": "PM10_zbe_roll_mean_30d",
             "value": -0.14
           },
           {
-            "feature": "traffic_zbe_vol_per_sensor",
+            "feature": "NO2_zbe",
             "value": -0.12
+          },
+          {
+            "feature": "traffic_occupancy_lag_14d",
+            "value": -0.11
           }
         ],
         "narrative": {
-          "es": "Para pasado mañana se estima una concentración de PM10 de 10.1 µg/m³ en la zona ZBE, partiendo de una referencia de 5.6 µg/m³. El repunte o mantenimiento de niveles responde principalmente a factores como nivel actual de PM10 en ZBE (+0.89), nivel actual de PM10 exterior (+0.41), presión atmosférica prevista (+0.29).\n\nEn sentido contrario, elementos como traffic occupancy lag 2d (-0.21), PM10 zbe roll max 3d (-0.18), traffic volume lag 7d (-0.17) ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz.",
-          "eu": "Etzi PM10 kontzentrazioa 10.1 µg/m³-koa izatea aurreikusten da ZBE eremuan, 5.6 µg/m³-ko oinarritik abiatuta. Joera horretan nivel actual de PM10 en ZBE (+0.89), nivel actual de PM10 exterior (+0.41), presión atmosférica prevista (+0.29) bezalako faktoreek eragiten dute bereziki.\n\nAldiz, traffic occupancy lag 2d (-0.21), PM10 zbe roll max 3d (-0.18), traffic volume lag 7d (-0.17) bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
+          "es": "Para pasado mañana se estima una concentración de PM10 de 11.1 µg/m³ en la zona ZBE, partiendo de una referencia de 7.5 µg/m³. El repunte o mantenimiento de niveles responde principalmente a factores como nivel actual de PM10 en ZBE (+0.73), PM10 out intraday slope (+0.71), HDD lag 7d (+0.29).\n\nEn sentido contrario, elementos como PM10 zbe roll max 3d (-0.18), fc temp range d2 (-0.17), PM10 zbe roll mean 30d (-0.14) ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz.",
+          "eu": "Etzi PM10 kontzentrazioa 11.1 µg/m³-koa izatea aurreikusten da ZBE eremuan, 7.5 µg/m³-ko oinarritik abiatuta. Joera horretan nivel actual de PM10 en ZBE (+0.73), PM10 out intraday slope (+0.71), HDD lag 7d (+0.29) bezalako faktoreek eragiten dute bereziki.\n\nAldiz, PM10 zbe roll max 3d (-0.18), fc temp range d2 (-0.17), PM10 zbe roll mean 30d (-0.14) bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
         },
         "explanation_method": "weighted_additive_components"
       }
     },
     "PM10_out_d2": {
-      "prediction": 9.41,
-      "lower": 3.84,
-      "upper": 17.13,
+      "prediction": 11.04,
+      "lower": 4.51,
+      "upper": 20.09,
       "rmse_cv": 5.2182,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -601,63 +619,65 @@
       "quality_gate": "passed",
       "skill_vs_persistence": 0.2052,
       "interval_method": "asymmetric_normalized_conformal_90",
+      "baseline_imputed": false,
+      "baseline_source": "PM10_out",
       "foresight": {
-        "base_value": 5.75,
+        "base_value": 7.36,
         "positive_top": [
           {
-            "feature": "PM10_out",
-            "value": 0.58
+            "feature": "PM10_out_intraday_slope",
+            "value": 1.07
           },
           {
-            "feature": "PM10_zbe",
-            "value": 0.5
+            "feature": "PM10_out",
+            "value": 0.47
           },
           {
             "feature": "HDD_acum_14d",
-            "value": 0.39
+            "value": 0.37
           },
           {
-            "feature": "PM10_out_lag_1d",
-            "value": 0.34
+            "feature": "HDD_lag_7d",
+            "value": 0.26
           },
           {
-            "feature": "fc_pressure_msl_d2",
-            "value": 0.29
+            "feature": "PM10_zbe_roll_mean_7d",
+            "value": 0.23
           }
         ],
         "negative_top": [
           {
             "feature": "PM10_zbe_roll_max_3d",
-            "value": -0.28
-          },
-          {
-            "feature": "traffic_volume_lag_7d",
             "value": -0.27
           },
           {
-            "feature": "traffic_occupancy_lag_2d",
-            "value": -0.26
+            "feature": "fc_temp_range_d2",
+            "value": -0.17
+          },
+          {
+            "feature": "traffic_volume_lag_7d",
+            "value": -0.15
+          },
+          {
+            "feature": "PM10_out_roll_mean_30d",
+            "value": -0.14
           },
           {
             "feature": "HDD_acum_7d",
-            "value": -0.18
-          },
-          {
-            "feature": "fc_dew_point_d2",
-            "value": -0.18
+            "value": -0.14
           }
         ],
         "narrative": {
-          "es": "Para pasado mañana se estima una concentración de PM10 de 9.4 µg/m³ en la zona OUT, partiendo de una referencia de 5.7 µg/m³. El repunte o mantenimiento de niveles responde principalmente a factores como nivel actual de PM10 exterior (+0.58), nivel actual de PM10 en ZBE (+0.50), HDD acum 14d (+0.39).\n\nEn sentido contrario, elementos como PM10 zbe roll max 3d (-0.28), traffic volume lag 7d (-0.27), traffic occupancy lag 2d (-0.26) ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz.",
-          "eu": "Etzi PM10 kontzentrazioa 9.4 µg/m³-koa izatea aurreikusten da OUT eremuan, 5.7 µg/m³-ko oinarritik abiatuta. Joera horretan nivel actual de PM10 exterior (+0.58), nivel actual de PM10 en ZBE (+0.50), HDD acum 14d (+0.39) bezalako faktoreek eragiten dute bereziki.\n\nAldiz, PM10 zbe roll max 3d (-0.28), traffic volume lag 7d (-0.27), traffic occupancy lag 2d (-0.26) bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
+          "es": "Para pasado mañana se estima una concentración de PM10 de 11.0 µg/m³ en la zona OUT, partiendo de una referencia de 7.4 µg/m³. El repunte o mantenimiento de niveles responde principalmente a factores como PM10 out intraday slope (+1.07), nivel actual de PM10 exterior (+0.47), HDD acum 14d (+0.37).\n\nEn sentido contrario, elementos como PM10 zbe roll max 3d (-0.27), fc temp range d2 (-0.17), traffic volume lag 7d (-0.15) ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz.",
+          "eu": "Etzi PM10 kontzentrazioa 11.0 µg/m³-koa izatea aurreikusten da OUT eremuan, 7.4 µg/m³-ko oinarritik abiatuta. Joera horretan PM10 out intraday slope (+1.07), nivel actual de PM10 exterior (+0.47), HDD acum 14d (+0.37) bezalako faktoreek eragiten dute bereziki.\n\nAldiz, PM10 zbe roll max 3d (-0.27), fc temp range d2 (-0.17), traffic volume lag 7d (-0.15) bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
         },
         "explanation_method": "weighted_additive_components"
       }
     },
     "PM2.5_zbe_d2": {
-      "prediction": 7.31,
-      "lower": 3.16,
-      "upper": 12.92,
+      "prediction": 9.58,
+      "lower": 4.14,
+      "upper": 16.94,
       "rmse_cv": 3.4426,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -665,63 +685,65 @@
       "quality_gate": "passed",
       "skill_vs_persistence": 0.2354,
       "interval_method": "asymmetric_normalized_conformal_90",
+      "baseline_imputed": true,
+      "baseline_source": "PM2.5_out",
       "foresight": {
-        "base_value": 4.03,
+        "base_value": 6.06,
         "positive_top": [
           {
+            "feature": "PM2.5_out_intraday_slope",
+            "value": 1.11
+          },
+          {
+            "feature": "HDD_lag_7d",
+            "value": 0.23
+          },
+          {
             "feature": "PM2.5_out",
-            "value": 0.33
+            "value": 0.22
           },
           {
-            "feature": "fc_wind_max_d2",
-            "value": 0.27
+            "feature": "stagnation_hours",
+            "value": 0.21
           },
           {
-            "feature": "PM2.5_zbe",
-            "value": 0.27
-          },
-          {
-            "feature": "PM2.5_out_roll_std_7d",
-            "value": 0.23
-          },
-          {
-            "feature": "PM10_out",
-            "value": 0.23
+            "feature": "cloud_cover",
+            "value": 0.21
           }
         ],
         "negative_top": [
           {
-            "feature": "traffic_volume_lag_7d",
-            "value": -0.24
-          },
-          {
             "feature": "fc_dew_point_d2",
-            "value": -0.22
+            "value": -0.15
           },
           {
-            "feature": "traffic_occupancy_lag_2d",
-            "value": -0.16
-          },
-          {
-            "feature": "d2_dow_cos",
+            "feature": "PM2.5_zbe_roll_std_14d",
             "value": -0.14
           },
           {
-            "feature": "PM2.5_zbe_momentum_1d",
-            "value": -0.14
+            "feature": "traffic_volume_lag_7d",
+            "value": -0.13
+          },
+          {
+            "feature": "PM2.5_zbe_roll_mean_30d",
+            "value": -0.12
+          },
+          {
+            "feature": "PM2.5_out_roll_std_14d",
+            "value": -0.12
           }
         ],
         "narrative": {
-          "es": "Para pasado mañana se estima una concentración de PM2.5 de 7.3 µg/m³ en la zona ZBE, partiendo de una referencia de 4.0 µg/m³. El repunte o mantenimiento de niveles responde principalmente a factores como nivel actual de PM2.5 exterior (+0.33), fc wind max d2 (+0.27), nivel actual de PM2.5 en ZBE (+0.27).\n\nEn sentido contrario, elementos como traffic volume lag 7d (-0.24), punto de rocío previsto (-0.22), traffic occupancy lag 2d (-0.16) ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz.",
-          "eu": "Etzi PM2.5 kontzentrazioa 7.3 µg/m³-koa izatea aurreikusten da ZBE eremuan, 4.0 µg/m³-ko oinarritik abiatuta. Joera horretan nivel actual de PM2.5 exterior (+0.33), fc wind max d2 (+0.27), nivel actual de PM2.5 en ZBE (+0.27) bezalako faktoreek eragiten dute bereziki.\n\nAldiz, traffic volume lag 7d (-0.24), punto de rocío previsto (-0.22), traffic occupancy lag 2d (-0.16) bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
+          "es": "Para pasado mañana se estima una concentración de PM2.5 de 9.6 µg/m³ en la zona ZBE, partiendo de una referencia de 6.1 µg/m³. El repunte o mantenimiento de niveles responde principalmente a factores como PM2.5 out intraday slope (+1.11), HDD lag 7d (+0.23), nivel actual de PM2.5 exterior (+0.22).\n\nEn sentido contrario, elementos como punto de rocío previsto (-0.15), PM2.5 zbe roll std 14d (-0.14), traffic volume lag 7d (-0.13) ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz.",
+          "eu": "Etzi PM2.5 kontzentrazioa 9.6 µg/m³-koa izatea aurreikusten da ZBE eremuan, 6.1 µg/m³-ko oinarritik abiatuta. Joera horretan PM2.5 out intraday slope (+1.11), HDD lag 7d (+0.23), nivel actual de PM2.5 exterior (+0.22) bezalako faktoreek eragiten dute bereziki.\n\nAldiz, punto de rocío previsto (-0.15), PM2.5 zbe roll std 14d (-0.14), traffic volume lag 7d (-0.13) bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
         },
         "explanation_method": "weighted_additive_components"
       }
     },
     "PM2.5_out_d2": {
-      "prediction": 7.97,
-      "lower": 3.0,
-      "upper": 14.94,
+      "prediction": 10.3,
+      "lower": 3.88,
+      "upper": 19.3,
       "rmse_cv": 3.7243,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -729,140 +751,142 @@
       "quality_gate": "passed",
       "skill_vs_persistence": 0.242,
       "interval_method": "asymmetric_normalized_conformal_90",
+      "baseline_imputed": false,
+      "baseline_source": "PM2.5_out",
       "foresight": {
-        "base_value": 4.82,
+        "base_value": 6.1,
         "positive_top": [
           {
+            "feature": "PM2.5_out_intraday_slope",
+            "value": 1.18
+          },
+          {
+            "feature": "PM2.5_out_evening_ratio",
+            "value": 0.5
+          },
+          {
             "feature": "PM2.5_out",
-            "value": 0.36
-          },
-          {
-            "feature": "fc_stagnation_hours_d2",
-            "value": 0.3
-          },
-          {
-            "feature": "PM10_out",
             "value": 0.29
           },
           {
-            "feature": "fc_wind_max_d2",
+            "feature": "HDD_lag_7d",
             "value": 0.28
           },
           {
-            "feature": "HDD_lag_7d",
-            "value": 0.25
+            "feature": "HDD_acum_14d",
+            "value": 0.23
           }
         ],
         "negative_top": [
           {
-            "feature": "traffic_occupancy_lag_2d",
-            "value": -0.2
-          },
-          {
-            "feature": "traffic_volume_lag_7d",
-            "value": -0.2
+            "feature": "PM2.5_zbe_roll_std_14d",
+            "value": -0.16
           },
           {
             "feature": "fc_dew_point_d2",
-            "value": -0.19
-          },
-          {
-            "feature": "fc_rh_delta_d2",
-            "value": -0.17
-          },
-          {
-            "feature": "PM2.5_zbe_roll_std_14d",
             "value": -0.13
+          },
+          {
+            "feature": "traffic_volume_lag_7d",
+            "value": -0.09
+          },
+          {
+            "feature": "vapour_pressure_deficit",
+            "value": -0.07
+          },
+          {
+            "feature": "PM2.5_zbe_roll_mean_30d",
+            "value": -0.07
           }
         ],
         "narrative": {
-          "es": "Para pasado mañana se estima una concentración de PM2.5 de 8.0 µg/m³ en la zona OUT, partiendo de una referencia de 4.8 µg/m³. El repunte o mantenimiento de niveles responde principalmente a factores como nivel actual de PM2.5 exterior (+0.36), horas de calma atmosférica previstas (+0.30), nivel actual de PM10 exterior (+0.29).\n\nEn sentido contrario, elementos como traffic occupancy lag 2d (-0.20), traffic volume lag 7d (-0.20), punto de rocío previsto (-0.19) ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz.",
-          "eu": "Etzi PM2.5 kontzentrazioa 8.0 µg/m³-koa izatea aurreikusten da OUT eremuan, 4.8 µg/m³-ko oinarritik abiatuta. Joera horretan nivel actual de PM2.5 exterior (+0.36), horas de calma atmosférica previstas (+0.30), nivel actual de PM10 exterior (+0.29) bezalako faktoreek eragiten dute bereziki.\n\nAldiz, traffic occupancy lag 2d (-0.20), traffic volume lag 7d (-0.20), punto de rocío previsto (-0.19) bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
+          "es": "Para pasado mañana se estima una concentración de PM2.5 de 10.3 µg/m³ en la zona OUT, partiendo de una referencia de 6.1 µg/m³. El repunte o mantenimiento de niveles responde principalmente a factores como PM2.5 out intraday slope (+1.18), PM2.5 out evening ratio (+0.50), nivel actual de PM2.5 exterior (+0.29).\n\nEn sentido contrario, elementos como PM2.5 zbe roll std 14d (-0.16), punto de rocío previsto (-0.13), traffic volume lag 7d (-0.09) ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz.",
+          "eu": "Etzi PM2.5 kontzentrazioa 10.3 µg/m³-koa izatea aurreikusten da OUT eremuan, 6.1 µg/m³-ko oinarritik abiatuta. Joera horretan PM2.5 out intraday slope (+1.18), PM2.5 out evening ratio (+0.50), nivel actual de PM2.5 exterior (+0.29) bezalako faktoreek eragiten dute bereziki.\n\nAldiz, PM2.5 zbe roll std 14d (-0.16), punto de rocío previsto (-0.13), traffic volume lag 7d (-0.09) bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
         },
         "explanation_method": "weighted_additive_components"
       }
     },
     "ICA_zbe_d1": {
-      "prediction_v1": 9.0,
-      "prediction": 9.0,
-      "lower": 5.18,
-      "upper": 12.63,
-      "rmse_cv": 2.32,
+      "prediction_v1": 18.58,
+      "prediction": 18.58,
+      "lower": 10.72,
+      "upper": 26.13,
+      "rmse_cv": 4.782,
       "correction": 0.0,
       "method": "deterministic_caqi",
       "model_version": "forecast_v10",
       "quality_gate": "passed",
       "interval_method": "derived_from_pollutant_intervals",
       "foresight": {
-        "base_value": 9.0,
+        "base_value": 18.58,
         "positive_top": [],
         "negative_top": [],
         "narrative": {
-          "es": "ICA calculado con subíndices CAQI: NO2=5, PM10=8, PM2.5=9. Concentraciones: NO2=10.6, PM10=8.2, PM2.5=5.4 µg/m³.",
-          "eu": "ICA CAQI azpi-indizeekin: NO2=5, PM10=8, PM2.5=9."
+          "es": "ICA calculado con subíndices CAQI: NO2=5, PM10=13, PM2.5=19. Concentraciones: NO2=9.5, PM10=12.5, PM2.5=11.2 µg/m³.",
+          "eu": "ICA CAQI azpi-indizeekin: NO2=5, PM10=13, PM2.5=19."
         }
       }
     },
     "ICA_out_d1": {
-      "prediction_v1": 10.08,
-      "prediction": 10.08,
-      "lower": 5.5,
-      "upper": 14.12,
-      "rmse_cv": 2.786,
+      "prediction_v1": 19.35,
+      "prediction": 19.35,
+      "lower": 10.57,
+      "upper": 27.12,
+      "rmse_cv": 5.339,
       "correction": 0.0,
       "method": "deterministic_caqi",
       "model_version": "forecast_v10",
       "quality_gate": "passed",
       "interval_method": "derived_from_pollutant_intervals",
       "foresight": {
-        "base_value": 10.08,
+        "base_value": 19.35,
         "positive_top": [],
         "negative_top": [],
         "narrative": {
-          "es": "ICA calculado con subíndices CAQI: NO2=6, PM10=8, PM2.5=10. Concentraciones: NO2=12.1, PM10=7.6, PM2.5=6.0 µg/m³.",
-          "eu": "ICA CAQI azpi-indizeekin: NO2=6, PM10=8, PM2.5=10."
+          "es": "ICA calculado con subíndices CAQI: NO2=6, PM10=15, PM2.5=19. Concentraciones: NO2=11.2, PM10=14.8, PM2.5=11.6 µg/m³.",
+          "eu": "ICA CAQI azpi-indizeekin: NO2=6, PM10=15, PM2.5=19."
         }
       }
     },
     "ICA_zbe_d2": {
-      "prediction_v1": 12.18,
-      "prediction": 12.18,
-      "lower": 5.27,
-      "upper": 21.53,
-      "rmse_cv": 5.684,
+      "prediction_v1": 15.97,
+      "prediction": 15.97,
+      "lower": 6.9,
+      "upper": 28.23,
+      "rmse_cv": 7.457,
       "correction": 0.0,
       "method": "deterministic_caqi",
       "model_version": "forecast_v10",
       "quality_gate": "passed",
       "interval_method": "derived_from_pollutant_intervals",
       "foresight": {
-        "base_value": 12.18,
+        "base_value": 15.97,
         "positive_top": [],
         "negative_top": [],
         "narrative": {
-          "es": "ICA calculado con subíndices CAQI: NO2=5, PM10=10, PM2.5=12. Concentraciones: NO2=10.9, PM10=10.1, PM2.5=7.3 µg/m³.",
-          "eu": "ICA CAQI azpi-indizeekin: NO2=5, PM10=10, PM2.5=12."
+          "es": "ICA calculado con subíndices CAQI: NO2=5, PM10=11, PM2.5=16. Concentraciones: NO2=9.1, PM10=11.1, PM2.5=9.6 µg/m³.",
+          "eu": "ICA CAQI azpi-indizeekin: NO2=5, PM10=11, PM2.5=16."
         }
       }
     },
     "ICA_out_d2": {
-      "prediction_v1": 13.28,
-      "prediction": 13.28,
-      "lower": 5.0,
-      "upper": 24.9,
-      "rmse_cv": 7.062,
+      "prediction_v1": 17.17,
+      "prediction": 17.17,
+      "lower": 6.47,
+      "upper": 32.17,
+      "rmse_cv": 9.119,
       "correction": 0.0,
       "method": "deterministic_caqi",
       "model_version": "forecast_v10",
       "quality_gate": "passed",
       "interval_method": "derived_from_pollutant_intervals",
       "foresight": {
-        "base_value": 13.28,
+        "base_value": 17.17,
         "positive_top": [],
         "negative_top": [],
         "narrative": {
-          "es": "ICA calculado con subíndices CAQI: NO2=7, PM10=9, PM2.5=13. Concentraciones: NO2=13.3, PM10=9.4, PM2.5=8.0 µg/m³.",
-          "eu": "ICA CAQI azpi-indizeekin: NO2=7, PM10=9, PM2.5=13."
+          "es": "ICA calculado con subíndices CAQI: NO2=6, PM10=11, PM2.5=17. Concentraciones: NO2=11.6, PM10=11.0, PM2.5=10.3 µg/m³.",
+          "eu": "ICA CAQI azpi-indizeekin: NO2=6, PM10=11, PM2.5=17."
         }
       }
     }
