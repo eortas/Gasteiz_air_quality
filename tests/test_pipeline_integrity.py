@@ -256,3 +256,84 @@ def test_dedupe_prediction_history_preserves_on_time_over_daytime_rerun():
     assert deduped_newer[0]["generated_at"] == newer_on_time["generated_at"]
     assert deduped_newer[0]["predictions"]["NO2_zbe_d1"] == 18.6
 
+
+def test_select_fresh_row_tolerates_partial_zone_outage_and_predict_fallback():
+    """Verificamos tolerancia ante caída parcial de PM en ZBE y rechazo si falta aire global."""
+    frame = pd.DataFrame({
+        "date": [
+            pd.Timestamp("2026-12-13", tz="UTC"),
+            pd.Timestamp("2026-12-14", tz="UTC"),
+        ],
+        "NO2_zbe": [8.7, 9.1],
+        "NO2_out": [7.9, 8.4],
+        "PM10_zbe": [5.5, np.nan],
+        "PM10_out": [5.8, 6.4],
+        "PM2.5_zbe": [3.9, np.nan],
+        "PM2.5_out": [4.7, 4.9],
+        "traffic_volume": [514305.0, 910200.0],
+        "traffic_hours": [22, 22],
+        "temperature_2m": [9.0, 7.2],
+        "weather_hours": [22, 22],
+    })
+    cutoff = pd.Timestamp("2026-12-14", tz="UTC")
+    selected = predict_mod.select_fresh_prediction_row(frame, latest_allowed=cutoff)
+    assert selected["date"].iloc[0] == cutoff
+
+    # Si caen casi todas las series de aire en el corte, el gate sigue abortando.
+    empty_air = frame.copy()
+    empty_air.loc[1, ["NO2_zbe", "NO2_out", "PM10_out", "PM2.5_out"]] = np.nan
+    with pytest.raises(RuntimeError):
+        predict_mod.select_fresh_prediction_row(empty_air, latest_allowed=cutoff, allow_stale=False)
+
+    # Comprobamos resolución causal en cadena para baseline ausente.
+    fill = pd.Series({"PM10_zbe": 11.0, "fc_HDD_d1": 5.0})
+    s1 = pd.Series({"PM10_zbe": np.nan, "PM10_out": 6.4, "PM10_zbe_lag_1d": 5.5, "PM10_zbe_roll_mean_7d": 7.0})
+    val, src = predict_mod.resolve_current_air_baseline(s1, "PM10_zbe", fill)
+    assert val == pytest.approx(6.4)
+    assert src == "PM10_out"
+
+    s2 = pd.Series({"PM10_zbe": np.nan, "PM10_out": np.nan, "PM10_zbe_lag_1d": 5.5, "PM10_zbe_roll_mean_7d": 7.0})
+    val2, src2 = predict_mod.resolve_current_air_baseline(s2, "PM10_zbe", fill)
+    assert val2 == pytest.approx(5.5)
+    assert src2 == "PM10_zbe_lag_1d"
+
+    # Y verificamos que predict() reconstruye sin fallar cuando falta PM10_zbe en D.
+    rng = np.random.default_rng(19)
+    X = pd.DataFrame({"PM10_zbe": rng.uniform(4, 20, 60), "fc_HDD_d1": rng.uniform(0, 12, 60)})
+    y = rng.normal(0.0, 1.0, 60)
+    models = {
+        "PM10_zbe_d1": {
+            "model": LGBMRegressor(n_estimators=15, random_state=42, verbose=-1).fit(X, y),
+            "extra_model": ExtraTreesRegressor(n_estimators=15, random_state=42).fit(X, y),
+            "ridge_model": make_pipeline(RobustScaler(), RidgeCV(alphas=[1.0, 10.0])).fit(X, y),
+            "features": ["PM10_zbe", "fc_HDD_d1"],
+            "medians": {"PM10_zbe": 11.0, "fc_HDD_d1": 5.0},
+            "seasonal_medians": {},
+            "weights": {"lightgbm": 0.4, "extra_trees": 0.3, "ridge": 0.3},
+            "persistence_weight": 1.0,
+            "production_method": "ensemble",
+            "prediction_mode": "residual_ensemble",
+            "interval_method": "asymmetric_normalized_conformal_90",
+            "interval_half_width_90": 3.0,
+            "interval_lower_relative_90": 0.2,
+            "interval_upper_relative_90": 0.3,
+            "interval_min_abs_90": 1.0,
+            "quality_gate": "passed",
+            "model_version": "forecast_v10",
+            "cv_rmse": 2.0,
+        }
+    }
+    row = pd.DataFrame({
+        "date": [cutoff],
+        "PM10_zbe": [np.nan],
+        "PM10_out": [6.4],
+        "fc_HDD_d1": [7.5],
+    })
+    out = predict_mod.predict(models, row, pred_date=pd.Timestamp("2026-12-15"))
+    res = out["PM10_zbe_d1"]
+    assert res["baseline_imputed"] is True
+    assert res["baseline_source"] == "PM10_out"
+    assert res["prediction"] >= 0.0
+    assert "positive_top" in res["foresight"]
+
+

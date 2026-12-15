@@ -115,6 +115,9 @@ META = {
 LATITUDE  = 42.8467
 LONGITUDE = -2.6716
 
+AIR_BASE_COLS = ("NO2_zbe", "NO2_out", "PM10_zbe", "PM10_out", "PM2.5_zbe", "PM2.5_out")
+CORE_CONTEXT_COLS = ("traffic_volume", "temperature_2m")
+
 
 # ??? HELPERS ??????????????????????????????????????????????????????????????????
 QUIET = False
@@ -308,6 +311,84 @@ def add_target_calendar_features(
     return result
 
 
+def select_fresh_prediction_row(
+    source: pd.DataFrame, latest_allowed: pd.Timestamp, allow_stale: bool = False
+) -> pd.DataFrame:
+    """Selecciona la fila operativa fresca exigiendo meteo, tráfico y cobertura mínima de aire."""
+    core_cols = [c for c in CORE_CONTEXT_COLS if c in source.columns]
+    valid_frame = source.dropna(subset=core_cols) if core_cols else source.copy()
+    if "traffic_hours" in valid_frame.columns:
+        valid_frame = valid_frame[valid_frame["traffic_hours"] >= MIN_VALID_HOURS_DAY]
+    if "weather_hours" in valid_frame.columns:
+        valid_frame = valid_frame[valid_frame["weather_hours"] >= MIN_VALID_HOURS_DAY]
+
+    air_cols = [c for c in AIR_BASE_COLS if c in valid_frame.columns]
+    if air_cols:
+        # Exigimos al menos la mitad de las series de aire para tolerar la caída parcial de una estación/zona.
+        min_valid_air = max(1, (len(air_cols) + 1) // 2)
+        valid_air_count = valid_frame[air_cols].notna().sum(axis=1)
+        valid_frame = valid_frame[valid_air_count >= min_valid_air]
+
+    source_target = valid_frame[valid_frame["date"] == latest_allowed]
+    if source_target.empty:
+        valid_source = valid_frame[valid_frame["date"] <= latest_allowed]
+        if valid_source.empty:
+            raise RuntimeError(
+                f"No hay registros con aire mínimo, tráfico y meteorología completos hasta {latest_allowed.date()}."
+            )
+        row = valid_source.iloc[[-1]]
+        log(
+            f"  [WARN] El corte de {latest_allowed.date()} no tiene variables completas. "
+            f"Usamos la fila más reciente disponible: {row['date'].iloc[0].date()}"
+        )
+    else:
+        row = source_target.iloc[[-1]]
+        missing_air = [c for c in air_cols if pd.isna(row[c].iloc[0])]
+        if missing_air:
+            log(
+                f"  [WARN] Corte {latest_allowed.date()} sin lectura en {', '.join(missing_air)}; "
+                "resolvemos la línea base desde el respaldo causal de inferencia."
+            )
+
+    source_date = row["date"].iloc[0]
+    if source_date != latest_allowed:
+        message = (
+            f"El corte {latest_allowed.date()} no tiene datos completos y la fila "
+            f"más reciente es {source_date.date()}. Se aborta para no publicar una "
+            "predicción antigua como actual. Usa --allow-stale para forzar."
+        )
+        if not allow_stale:
+            raise RuntimeError(message)
+        log(f"  [WARN] {message}")
+
+    return row
+
+
+def resolve_current_air_baseline(
+    row_series: pd.Series, current_col: str, fill_values: pd.Series
+) -> tuple[float | None, str | None]:
+    """Resuelve el nivel base causal del día D si la serie objetivo sufrió un apagón temporal."""
+    if current_col in row_series.index and pd.notna(row_series[current_col]):
+        return float(row_series[current_col]), None
+
+    if "_" in current_col:
+        contaminant, zone = current_col.rsplit("_", 1)
+        other_zone = "out" if zone == "zbe" else "zbe"
+        other_col = f"{contaminant}_{other_zone}"
+        if other_col in row_series.index and pd.notna(row_series[other_col]):
+            return max(0.0, float(row_series[other_col])), other_col
+
+    for suffix in ("_lag_1d", "_roll_mean_7d"):
+        candidate = f"{current_col}{suffix}"
+        if candidate in row_series.index and pd.notna(row_series[candidate]):
+            return max(0.0, float(row_series[candidate])), candidate
+
+    if isinstance(fill_values, pd.Series) and current_col in fill_values.index and pd.notna(fill_values[current_col]):
+        return max(0.0, float(fill_values[current_col])), "seasonal_median"
+
+    return None, None
+
+
 # ??? 2. CARGAR ROW DE PREDICCI?N ?????????????????????????????????????????????
 def load_prediction_row(target_date: pd.Timestamp = None) -> tuple[pd.DataFrame, pd.Timestamp]:
     """
@@ -348,43 +429,11 @@ def load_prediction_row(target_date: pd.Timestamp = None) -> tuple[pd.DataFrame,
             log(f"  [INFO] Ejecutando antes de las {PREDICTION_CUTOFF_HOUR:02d}:00 locales. "
                 f"Tomamos como corte el último día cerrado completo: {latest_allowed.date()}")
 
-        required = ["NO2_zbe", "NO2_out", "PM10_zbe", "PM10_out", "PM2.5_zbe", "PM2.5_out",
-                    "traffic_volume", "temperature_2m"]
-        available = [column for column in required if column in source.columns]
-
-        valid_frame = source.dropna(subset=available)
-        if "traffic_hours" in valid_frame.columns:
-            valid_frame = valid_frame[valid_frame["traffic_hours"] >= MIN_VALID_HOURS_DAY]
-        if "weather_hours" in valid_frame.columns:
-            valid_frame = valid_frame[valid_frame["weather_hours"] >= MIN_VALID_HOURS_DAY]
-
-        source_target = valid_frame[valid_frame["date"] == latest_allowed]
-        if source_target.empty:
-            # Si el día exacto de corte no tiene todas las variables requeridas,
-            # seleccionamos la fila más reciente con datos completos hasta esa fecha.
-            valid_source = valid_frame[valid_frame["date"] <= latest_allowed]
-            if valid_source.empty:
-                raise RuntimeError(
-                    f"No hay registros con aire, tráfico y meteorología completos hasta {latest_allowed.date()}."
-                )
-            row = valid_source.iloc[[-1]]
-            log(f"  [WARN] El corte de {latest_allowed.date()} no tiene variables completas. "
-                f"Usamos la fila más reciente disponible: {row['date'].iloc[0].date()}")
-        else:
-            row = source_target.iloc[[-1]]
-
-        # Gate de frescura: nunca publicar como "actual" una fila antigua.
-        source_date = row["date"].iloc[0]
-        if source_date != latest_allowed:
-            message = (
-                f"El corte {latest_allowed.date()} no tiene datos completos y la fila "
-                f"más reciente es {source_date.date()}. Se aborta para no publicar una "
-                "predicción antigua como actual. Usa --allow-stale para forzar."
-            )
-            if "--allow-stale" not in sys.argv:
-                raise RuntimeError(message)
-            log(f"  [WARN] {message}")
-
+        row = select_fresh_prediction_row(
+            source,
+            latest_allowed=latest_allowed,
+            allow_stale="--allow-stale" in sys.argv,
+        )
         pred_date = row["date"].iloc[0] + pd.Timedelta(days=1)
     else:
         # Predecir un d?a hist?rico: buscar la fila del d?a anterior
@@ -859,16 +908,27 @@ def predict(models: dict, row: pd.DataFrame, forecast_override: dict = None,
         n_nan = int(X_raw.isna().sum(axis=1).iloc[0])
         X = X_raw.fillna(fill_values).astype(float)
         current_col = current_air_column(target)
+        baseline_val, baseline_source = resolve_current_air_baseline(
+            row.iloc[0], current_col, fill_values
+        )
+        if baseline_source is not None and current_col in X.columns and pd.isna(X_raw.iloc[0][current_col]):
+            # Alineamos la feature del día D con el respaldo usado para reconstruir el residuo.
+            X.loc[X.index[0], current_col] = float(baseline_val)
+            log(
+                f"  [WARN] {target}: {current_col} ausente en el corte; "
+                f"usamos baseline {baseline_source}={baseline_val:.2f}"
+            )
+
         if production_method == "persistence":
-            if current_col not in row.columns or pd.isna(row.iloc[0][current_col]):
+            if baseline_val is None:
                 raise RuntimeError(f"Falta {current_col} para la predicción de persistencia")
-            pred = float(row.iloc[0][current_col])
+            pred = float(baseline_val)
             foresight = {
                 "method": "persistence",
                 "narrative": "La persistencia superó al modelo en el bloque final reservado.",
             }
         elif production_method == "ensemble":
-            if current_col not in row.columns or pd.isna(row.iloc[0][current_col]):
+            if baseline_val is None:
                 raise RuntimeError(
                     f"Falta {current_col} para reconstruir la predicción del ensamblado"
                 )
@@ -877,23 +937,23 @@ def predict(models: dict, row: pd.DataFrame, forecast_override: dict = None,
             if m.get("ridge_model") is not None:
                 ridge_output = float(m["ridge_model"].predict(X)[0])
             pred = (
-                float(row.iloc[0][current_col])
+                float(baseline_val)
                 + weights["lightgbm"] * model_output
                 + weights["extra_trees"] * extra_output
                 + weights.get("ridge", 0.0) * ridge_output
             )
             if persistence_weight < 1.0:
-                base_pred = float(row.iloc[0][current_col])
+                base_pred = float(baseline_val)
                 pred = base_pred + persistence_weight * (pred - base_pred)
             foresight = None
         else:
             model_output = float(model.predict(X)[0])
             if prediction_mode == "residual":
-                if current_col not in row.columns or pd.isna(row.iloc[0][current_col]):
+                if baseline_val is None:
                     raise RuntimeError(
                         f"Falta {current_col} para reconstruir la predicción residual"
                     )
-                pred = float(row.iloc[0][current_col]) + residual_scale * model_output
+                pred = float(baseline_val) + residual_scale * model_output
             else:
                 pred = model_output
             foresight = None
@@ -915,7 +975,7 @@ def predict(models: dict, row: pd.DataFrame, forecast_override: dict = None,
                         m["ridge_model"], X
                     )
                     base_value = (
-                        float(row.iloc[0][current_col])
+                        float(baseline_val)
                         + weights["lightgbm"] * base_value
                         + weights["extra_trees"] * extra_base
                         + weights.get("ridge", 0.0) * ridge_base
@@ -926,12 +986,12 @@ def predict(models: dict, row: pd.DataFrame, forecast_override: dict = None,
                         + weights.get("ridge", 0.0) * ridge_contributions
                     )
                     if persistence_weight < 1.0:
-                        base_pred = float(row.iloc[0][current_col])
+                        base_pred = float(baseline_val)
                         base_value = base_pred + persistence_weight * (base_value - base_pred)
                         feature_contributions = persistence_weight * feature_contributions
                 elif prediction_mode == "residual":
                     base_value = (
-                        float(row.iloc[0][current_col]) + residual_scale * base_value
+                        float(baseline_val) + residual_scale * base_value
                     )
                     feature_contributions = residual_scale * contribs[0, :-1]
                 else:
@@ -1003,6 +1063,8 @@ def predict(models: dict, row: pd.DataFrame, forecast_override: dict = None,
             "quality_gate": m.get("quality_gate", "legacy"),
             "skill_vs_persistence": m.get("cv_skill_vs_persistence"),
             "interval_method": interval_method,
+            "baseline_imputed": baseline_source is not None,
+            "baseline_source": baseline_source or current_col,
             "foresight":  foresight
         }
 
