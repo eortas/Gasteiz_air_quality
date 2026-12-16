@@ -324,8 +324,8 @@ def select_fresh_prediction_row(
 
     air_cols = [c for c in AIR_BASE_COLS if c in valid_frame.columns]
     if air_cols:
-        # Exigimos al menos la mitad de las series de aire para tolerar la caída parcial de una estación/zona.
-        min_valid_air = max(1, (len(air_cols) + 1) // 2)
+        # Exigimos al menos dos series de aire para tolerar apagones globales de PM mientras NO2 siga vivo.
+        min_valid_air = min(2, len(air_cols))
         valid_air_count = valid_frame[air_cols].notna().sum(axis=1)
         valid_frame = valid_frame[valid_air_count >= min_valid_air]
 
@@ -378,7 +378,26 @@ def resolve_current_air_baseline(
         if other_col in row_series.index and pd.notna(row_series[other_col]):
             return max(0.0, float(row_series[other_col])), other_col
 
-    for suffix in ("_lag_1d", "_roll_mean_7d"):
+    lag_col = f"{current_col}_lag_1d"
+    if lag_col in row_series.index and pd.notna(row_series[lag_col]):
+        return max(0.0, float(row_series[lag_col])), lag_col
+
+    if "_" in current_col:
+        contaminant, _ = current_col.rsplit("_", 1)
+        gv_pol = {"NO2": "no2", "PM10": "pm10", "PM2.5": "pm25"}.get(contaminant)
+        if gv_pol:
+            gv_col = f"gv_regional_{gv_pol}_lag_1d"
+            if gv_col in row_series.index and pd.notna(row_series[gv_col]):
+                gv_val = float(row_series[gv_col])
+                ratio_col = f"kunak_gv_ratio_{gv_pol}_14d"
+                ratio = (
+                    float(row_series[ratio_col])
+                    if ratio_col in row_series.index and pd.notna(row_series[ratio_col])
+                    else 1.0
+                )
+                return max(0.0, gv_val * ratio), gv_col
+
+    for suffix in ("_roll_mean_7d", "_roll_mean_14d", "_roll_mean_30d"):
         candidate = f"{current_col}{suffix}"
         if candidate in row_series.index and pd.notna(row_series[candidate]):
             return max(0.0, float(row_series[candidate])), candidate

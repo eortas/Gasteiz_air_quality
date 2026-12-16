@@ -279,9 +279,15 @@ def test_select_fresh_row_tolerates_partial_zone_outage_and_predict_fallback():
     selected = predict_mod.select_fresh_prediction_row(frame, latest_allowed=cutoff)
     assert selected["date"].iloc[0] == cutoff
 
-    # Si caen casi todas las series de aire en el corte, el gate sigue abortando.
+    # Incluso si cae PM10 y PM2.5 en toda la ciudad (solo NO2 en ambas zonas), el corte es válido.
+    pm_city_out = frame.copy()
+    pm_city_out.loc[1, ["PM10_out", "PM2.5_out"]] = np.nan
+    selected_no2 = predict_mod.select_fresh_prediction_row(pm_city_out, latest_allowed=cutoff)
+    assert selected_no2["date"].iloc[0] == cutoff
+
+    # Si caen casi todas las series de aire en el corte (<= 1/6), el gate sigue abortando.
     empty_air = frame.copy()
-    empty_air.loc[1, ["NO2_zbe", "NO2_out", "PM10_out", "PM2.5_out"]] = np.nan
+    empty_air.loc[1, ["NO2_out", "PM10_out", "PM2.5_out"]] = np.nan
     with pytest.raises(RuntimeError):
         predict_mod.select_fresh_prediction_row(empty_air, latest_allowed=cutoff, allow_stale=False)
 
@@ -296,6 +302,23 @@ def test_select_fresh_row_tolerates_partial_zone_outage_and_predict_fallback():
     val2, src2 = predict_mod.resolve_current_air_baseline(s2, "PM10_zbe", fill)
     assert val2 == pytest.approx(5.5)
     assert src2 == "PM10_zbe_lag_1d"
+
+    s3 = pd.Series({
+        "PM10_zbe": np.nan,
+        "PM10_out": np.nan,
+        "PM10_zbe_lag_1d": np.nan,
+        "gv_regional_pm10_lag_1d": 10.0,
+        "kunak_gv_ratio_pm10_14d": 0.75,
+        "PM10_zbe_roll_mean_7d": 7.0,
+    })
+    val3, src3 = predict_mod.resolve_current_air_baseline(s3, "PM10_zbe", fill)
+    assert val3 == pytest.approx(7.5)
+    assert src3 == "gv_regional_pm10_lag_1d"
+
+    s4 = pd.Series({"PM10_zbe": np.nan, "PM10_out": np.nan, "PM10_zbe_lag_1d": np.nan, "PM10_zbe_roll_mean_7d": 7.0})
+    val4, src4 = predict_mod.resolve_current_air_baseline(s4, "PM10_zbe", fill)
+    assert val4 == pytest.approx(7.0)
+    assert src4 == "PM10_zbe_roll_mean_7d"
 
     # Y verificamos que predict() reconstruye sin fallar cuando falta PM10_zbe en D.
     rng = np.random.default_rng(19)
