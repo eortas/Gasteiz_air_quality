@@ -1,19 +1,21 @@
 {
-  "generated_at": "2026-12-17T01:54:15",
-  "prediction_date": "2026-12-17",
-  "source_date": "2026-12-16",
-  "station_daily_max": "2026-12-16",
-  "traffic_yoy_max": "2026-12-16",
-  "counterfactual_max": "2026-12-16",
+  "generated_at": "2026-12-17T21:05:46",
+  "prediction_date": "2026-12-18",
+  "source_date": "2026-12-17",
+  "station_daily_max": "2026-12-17",
+  "traffic_yoy_max": "2026-12-17",
+  "counterfactual_max": "2026-12-17",
   "model_trained_until": "2026-12-12",
-  "drift_status": "ok",
-  "drift_alerts": [],
+  "drift_status": "alert",
+  "drift_alerts": [
+    "ICA_out_d1"
+  ],
   "qc_excluded": [
     "PAUL_ICA",
     "PAUL_PM10",
     "PAUL_PM25"
   ],
-  "weather_source": "fallback",
+  "weather_source": "open-meteo",
   "spillover_risk": [
     "LANDAZURI_NO2",
     "LANDAZURI_PM10",
