@@ -8,11 +8,11 @@
     1,
     2
   ],
-  "generated_at": "2026-12-16T21:05:46.371463+00:00",
+  "generated_at": "2026-12-17T01:54:13.066614+00:00",
   "model_version": "forecast_v10",
   "run_type": "production",
   "source_date": "2026-12-16",
-  "weather_source": "open-meteo",
+  "weather_source": "fallback",
   "targets": {
     "NO2_zbe_d1": {
       "prediction": 9.92,
@@ -82,7 +82,7 @@
     },
     "NO2_out_d1": {
       "prediction": 10.74,
-      "lower": 6.7,
+      "lower": 6.71,
       "upper": 17.76,
       "rmse_cv": 2.08,
       "method": "ensemble",
@@ -281,7 +281,7 @@
     "PM2.5_zbe_d1": {
       "prediction": 4.08,
       "lower": 2.35,
-      "upper": 5.74,
+      "upper": 5.73,
       "rmse_cv": 2.0141,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -346,8 +346,8 @@
     },
     "PM2.5_out_d1": {
       "prediction": 5.49,
-      "lower": 3.0,
-      "upper": 7.69,
+      "lower": 2.99,
+      "upper": 7.68,
       "rmse_cv": 2.1789,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -370,7 +370,7 @@
           },
           {
             "feature": "blh_evening",
-            "value": 0.15
+            "value": 0.14
           },
           {
             "feature": "HDD_lag_7d",
@@ -404,8 +404,8 @@
           }
         ],
         "narrative": {
-          "es": "Para mañana se estima una concentración de PM2.5 de 5.5 µg/m³ en la zona OUT, partiendo de una referencia de 4.7 µg/m³. El repunte o mantenimiento de niveles responde principalmente a factores como precipitación prevista (+0.38), fc rh delta d1 (+0.15), blh evening (+0.15).\n\nEn sentido contrario, elementos como horas de precipitación previstas (-0.65), fc rain d1 (-0.30), fc temp range d1 (-0.24) ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz.",
-          "eu": "Bihar PM2.5 kontzentrazioa 5.5 µg/m³-koa izatea aurreikusten da OUT eremuan, 4.7 µg/m³-ko oinarritik abiatuta. Joera horretan precipitación prevista (+0.38), fc rh delta d1 (+0.15), blh evening (+0.15) bezalako faktoreek eragiten dute bereziki.\n\nAldiz, horas de precipitación previstas (-0.65), fc rain d1 (-0.30), fc temp range d1 (-0.24) bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
+          "es": "Para mañana se estima una concentración de PM2.5 de 5.5 µg/m³ en la zona OUT, partiendo de una referencia de 4.7 µg/m³. El repunte o mantenimiento de niveles responde principalmente a factores como precipitación prevista (+0.38), fc rh delta d1 (+0.15), blh evening (+0.14).\n\nEn sentido contrario, elementos como horas de precipitación previstas (-0.65), fc rain d1 (-0.30), fc temp range d1 (-0.24) ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz.",
+          "eu": "Bihar PM2.5 kontzentrazioa 5.5 µg/m³-koa izatea aurreikusten da OUT eremuan, 4.7 µg/m³-ko oinarritik abiatuta. Joera horretan precipitación prevista (+0.38), fc rh delta d1 (+0.15), blh evening (+0.14) bezalako faktoreek eragiten dute bereziki.\n\nAldiz, horas de precipitación previstas (-0.65), fc rain d1 (-0.30), fc temp range d1 (-0.24) bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
         },
         "explanation_method": "weighted_additive_components"
       }
@@ -609,7 +609,7 @@
       }
     },
     "PM10_out_d2": {
-      "prediction": 6.05,
+      "prediction": 6.04,
       "lower": 2.47,
       "upper": 11.0,
       "rmse_cv": 5.2182,
@@ -677,7 +677,7 @@
     "PM2.5_zbe_d2": {
       "prediction": 3.11,
       "lower": 1.35,
-      "upper": 5.51,
+      "upper": 5.5,
       "rmse_cv": 3.4426,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -743,7 +743,7 @@
     "PM2.5_out_d2": {
       "prediction": 4.22,
       "lower": 1.59,
-      "upper": 7.91,
+      "upper": 7.9,
       "rmse_cv": 3.7243,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -810,7 +810,7 @@
       "prediction_v1": 6.8,
       "prediction": 6.8,
       "lower": 3.92,
-      "upper": 9.57,
+      "upper": 9.55,
       "rmse_cv": 1.753,
       "correction": 0.0,
       "method": "deterministic_caqi",
@@ -830,9 +830,9 @@
     "ICA_out_d1": {
       "prediction_v1": 9.15,
       "prediction": 9.15,
-      "lower": 5.0,
-      "upper": 12.82,
-      "rmse_cv": 2.523,
+      "lower": 4.98,
+      "upper": 12.8,
+      "rmse_cv": 2.533,
       "correction": 0.0,
       "method": "deterministic_caqi",
       "model_version": "forecast_v10",
@@ -873,8 +873,8 @@
       "prediction_v1": 7.03,
       "prediction": 7.03,
       "lower": 2.65,
-      "upper": 13.18,
-      "rmse_cv": 3.739,
+      "upper": 13.17,
+      "rmse_cv": 3.728,
       "correction": 0.0,
       "method": "deterministic_caqi",
       "model_version": "forecast_v10",
