@@ -1,21 +1,19 @@
 {
   "model_version": "forecast_v10",
   "pipeline_revision": "v11",
-  "generated_at": "2026-12-21T00:57:35.042753+00:00",
+  "generated_at": "2026-12-21T21:28:37.679221+00:00",
   "experiment_tag": "production",
   "feature_limit": 0,
   "persistence_shrinkage": true,
   "data_start": "2024-08-07",
-  "data_end": "2026-12-19",
+  "data_end": "2026-12-20",
   "cutoff_hour_local": 22,
   "timezone": "Europe/Madrid",
   "feature_window": "local_day_before_cutoff",
   "target_window": "full_local_day",
-  "targets_passed": 11,
-  "targets_fallback": 1,
-  "fallback_targets": [
-    "PM2.5_zbe_d2"
-  ],
+  "targets_passed": 12,
+  "targets_fallback": 0,
+  "fallback_targets": [],
   "targets_total": 12,
   "forecast_horizons_days": [
     1,
@@ -26,55 +24,55 @@
   "recommended_deployment": "controlled_institutional_pilot",
   "external_validation_completed": false,
   "monitoring_required": true,
-  "dataset_sha256": "cd5642cf697246efeaddc86c8787341679c048636b23537dad6bbdc90c4bed1d",
+  "dataset_sha256": "3cd540703bc8408103ac46900d0e7bd2b2d7e268a5a1e0cac36e60744a87bf54",
   "artifacts": {
     "NO2_zbe_d1": {
       "file": "forecast_v10_NO2_zbe_d1.joblib",
-      "sha256": "68ba247b9d48a43ef1e7acff98041607b0d56cfa9e15e2cb2db749d32fd83188"
+      "sha256": "55875ba6e20c7953e6e141709f2752868a438c2fbe35e55b8a3bf7cd9a4affeb"
     },
     "NO2_out_d1": {
       "file": "forecast_v10_NO2_out_d1.joblib",
-      "sha256": "29f45bd750edf0a45818a6e2cef9e010624dd2b573bfd72eeaf5923f122d59cb"
+      "sha256": "601a7189bc04e27196292bd61dd2ce29783032350626d2101235d3af945a7323"
     },
     "PM10_zbe_d1": {
       "file": "forecast_v10_PM10_zbe_d1.joblib",
-      "sha256": "d43e3a975ea2ad37e12fcd671523fc379fb1220d7e5a2eeeabdc1172617f56ac"
+      "sha256": "a1d72540eea5f20c34607d768c8e31aee403c028d009bd11c82bd65a99e4cd9b"
     },
     "PM10_out_d1": {
       "file": "forecast_v10_PM10_out_d1.joblib",
-      "sha256": "978a16fc4b3a2fc8c13c490f16a93259d8b09967e883d6db9fa8cde4e10e1708"
+      "sha256": "0809b79cccae1d3b04b15526a2241171249474f3f8968f83ff98c714e9bb339f"
     },
     "PM2.5_zbe_d1": {
       "file": "forecast_v10_PM2.5_zbe_d1.joblib",
-      "sha256": "9f4a697a7701bcbe01609af10f47ebf659a4c26697bf808a3ee45ada5ba4273e"
+      "sha256": "b7d9120839620332c85a8bb014f1e8ef91ec17faa6fbc3f088cd1e6348ce1ea2"
     },
     "PM2.5_out_d1": {
       "file": "forecast_v10_PM2.5_out_d1.joblib",
-      "sha256": "f47c866e25a5962de71a145cd0959ee6383c337a13d91a1e1c91b18ffedfa8cf"
+      "sha256": "eda94c2e0935824015372e32b6cc63de3d12cd62acde413c948d74448f6cfe0d"
     },
     "NO2_zbe_d2": {
       "file": "forecast_v10_NO2_zbe_d2.joblib",
-      "sha256": "cd1429d0507af418bc83a5aad5c7f655aa6fbce8a57a568f6bd10db81e9d1e36"
+      "sha256": "1cad9cb7770d5b9f0bddfa93e83d780f9125340662273cbd7eb90d0d9e6c62ed"
     },
     "NO2_out_d2": {
       "file": "forecast_v10_NO2_out_d2.joblib",
-      "sha256": "5a9551ccf972a12b6f80358fc24637dec693c36bb10145f4324c4f8829422748"
+      "sha256": "ce55d53df2c752d2a329595e18a652268b3c4ba08e83e93dbf9c2aed1209916a"
     },
     "PM10_zbe_d2": {
       "file": "forecast_v10_PM10_zbe_d2.joblib",
-      "sha256": "6ea6d9bd6be3fe68b9978ed9809734b92a18161b9a2df0f3e1f3920204c85210"
+      "sha256": "cc19953ec3f5144f79e834b4c4b6e3f6f5e89b0db927868030602db324517a33"
     },
     "PM10_out_d2": {
       "file": "forecast_v10_PM10_out_d2.joblib",
-      "sha256": "abea3e2996481f5be5eeeebec0053665fc8aa946d9bccc931f4eeea35210fb44"
+      "sha256": "e25c011a7d3d003bcd2fe0ab9f329d52bd3c10d512671af6d212ab3852370c26"
     },
     "PM2.5_zbe_d2": {
       "file": "forecast_v10_PM2.5_zbe_d2.joblib",
-      "sha256": "998cf6eeefc507d1b11594465b8b092ae1871d7c1f38d6c6af496ba389909aa5"
+      "sha256": "e76ec04688435bd4c6c054e88ff6b49256d6aa9970ed0f0232861185097aecf1"
     },
     "PM2.5_out_d2": {
       "file": "forecast_v10_PM2.5_out_d2.joblib",
-      "sha256": "e8cd8a871fc0fc86557c4ea157592fcccb11f9cca4115b1f6f146beecf07e488"
+      "sha256": "f65c7e499ec458b0230669238b7e9d441704da9f3a631f1c18420774cc840d6f"
     }
   },
   "acceptance_rules": {
