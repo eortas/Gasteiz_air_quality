@@ -8,11 +8,11 @@
     1,
     2
   ],
-  "generated_at": "2026-12-28T21:18:23.090114+00:00",
+  "generated_at": "2026-12-29T03:51:24.977022+00:00",
   "model_version": "forecast_v10",
   "run_type": "production",
   "source_date": "2026-12-28",
-  "weather_source": "open-meteo",
+  "weather_source": "fallback",
   "targets": {
     "NO2_zbe_d1": {
       "prediction": 11.76,
@@ -36,7 +36,7 @@
           },
           {
             "feature": "NO2_zbe_momentum_1d",
-            "value": 0.34
+            "value": 0.33
           },
           {
             "feature": "NO2_zbe_anomaly_7d",
@@ -48,7 +48,7 @@
           },
           {
             "feature": "NO2_zbe_evening_ratio",
-            "value": 0.23
+            "value": 0.22
           }
         ],
         "negative_top": [
@@ -74,8 +74,8 @@
           }
         ],
         "narrative": {
-          "es": "Para mañana se estima una concentración de NO2 de 11.8 µg/m³ en la zona ZBE, partiendo de una referencia de 11.2 µg/m³. El repunte o mantenimiento de niveles responde principalmente a factores como air stations valid out (+0.36), NO2 zbe momentum 1d (+0.34), anomalía de NO2 frente a su media 7d (+0.29).\n\nEn sentido contrario, elementos como nivel actual de NO2 en ZBE (-0.59), nivel actual de NO2 exterior (-0.24), NO2 out lag 1d (-0.17) ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz.",
-          "eu": "Bihar NO2 kontzentrazioa 11.8 µg/m³-koa izatea aurreikusten da ZBE eremuan, 11.2 µg/m³-ko oinarritik abiatuta. Joera horretan air stations valid out (+0.36), NO2 zbe momentum 1d (+0.34), anomalía de NO2 frente a su media 7d (+0.29) bezalako faktoreek eragiten dute bereziki.\n\nAldiz, nivel actual de NO2 en ZBE (-0.59), nivel actual de NO2 exterior (-0.24), NO2 out lag 1d (-0.17) bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
+          "es": "Para mañana se estima una concentración de NO2 de 11.8 µg/m³ en la zona ZBE, partiendo de una referencia de 11.2 µg/m³. El repunte o mantenimiento de niveles responde principalmente a factores como air stations valid out (+0.36), NO2 zbe momentum 1d (+0.33), anomalía de NO2 frente a su media 7d (+0.29).\n\nEn sentido contrario, elementos como nivel actual de NO2 en ZBE (-0.59), nivel actual de NO2 exterior (-0.24), NO2 out lag 1d (-0.17) ayudan a contener la acumulación atmosférica en el valle de Vitoria-Gasteiz.",
+          "eu": "Bihar NO2 kontzentrazioa 11.8 µg/m³-koa izatea aurreikusten da ZBE eremuan, 11.2 µg/m³-ko oinarritik abiatuta. Joera horretan air stations valid out (+0.36), NO2 zbe momentum 1d (+0.33), anomalía de NO2 frente a su media 7d (+0.29) bezalako faktoreek eragiten dute bereziki.\n\nAldiz, nivel actual de NO2 en ZBE (-0.59), nivel actual de NO2 exterior (-0.24), NO2 out lag 1d (-0.17) bezalako aldagaiek kutsatzaileen metaketa mugatzen laguntzen dute Gasteizko haranean."
         },
         "explanation_method": "weighted_additive_components"
       }
@@ -411,9 +411,9 @@
       }
     },
     "NO2_zbe_d2": {
-      "prediction": 12.26,
+      "prediction": 12.27,
       "lower": 5.72,
-      "upper": 20.88,
+      "upper": 20.89,
       "rmse_cv": 1.6675,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
@@ -611,7 +611,7 @@
     "PM10_out_d2": {
       "prediction": 7.26,
       "lower": 2.93,
-      "upper": 12.79,
+      "upper": 12.78,
       "rmse_cv": 5.1986,
       "method": "ensemble",
       "prediction_mode": "residual_ensemble",
