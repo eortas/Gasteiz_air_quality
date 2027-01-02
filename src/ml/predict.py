@@ -311,23 +311,71 @@ def add_target_calendar_features(
     return result
 
 
-def select_fresh_prediction_row(
-    source: pd.DataFrame, latest_allowed: pd.Timestamp, allow_stale: bool = False
-) -> pd.DataFrame:
-    """Selecciona la fila operativa fresca exigiendo meteo, tráfico y cobertura mínima de aire."""
-    core_cols = [c for c in CORE_CONTEXT_COLS if c in source.columns]
-    valid_frame = source.dropna(subset=core_cols) if core_cols else source.copy()
-    if "traffic_hours" in valid_frame.columns:
-        valid_frame = valid_frame[valid_frame["traffic_hours"] >= MIN_VALID_HOURS_DAY]
-    if "weather_hours" in valid_frame.columns:
-        valid_frame = valid_frame[valid_frame["weather_hours"] >= MIN_VALID_HOURS_DAY]
+def load_gv_daily_on_date(target_date: pd.Timestamp) -> dict[str, float]:
+    """Carga las medias regionales del Gobierno Vasco para una fecha concreta si existen."""
+    gv_path = PROCESSED_DIR / "gv_daily.csv"
+    if not gv_path.exists() or target_date is None:
+        return {}
+    try:
+        gv = pd.read_csv(gv_path, parse_dates=["date"])
+        day_str = pd.Timestamp(target_date).date().isoformat()
+        sub = gv[gv["date"].dt.strftime("%Y-%m-%d") == day_str]
+        if sub.empty:
+            return {}
+        result = {}
+        for col in ("no2", "pm10", "pm25"):
+            if col in sub.columns:
+                val = pd.to_numeric(sub[col], errors="coerce").mean()
+                if pd.notna(val):
+                    result[col] = float(val)
+        return result
+    except Exception:
+        return {}
 
-    air_cols = [c for c in AIR_BASE_COLS if c in valid_frame.columns]
+
+def load_gv_fresh_dates() -> set[str]:
+    """Devuelve las fechas donde el GV tiene al menos dos contaminantes válidos."""
+    gv_path = PROCESSED_DIR / "gv_daily.csv"
+    if not gv_path.exists():
+        return set()
+    try:
+        gv = pd.read_csv(gv_path, parse_dates=["date"])
+        cols = [c for c in ("no2", "pm10", "pm25") if c in gv.columns]
+        if not cols:
+            return set()
+        grouped = gv.groupby(gv["date"].dt.strftime("%Y-%m-%d"))[cols].mean()
+        valid = grouped.notna().sum(axis=1) >= min(2, len(cols))
+        return set(grouped.index[valid])
+    except Exception:
+        return set()
+
+
+def select_fresh_prediction_row(
+    source: pd.DataFrame,
+    latest_allowed: pd.Timestamp,
+    allow_stale: bool = False,
+    gv_fallback_dates: set[str] | None = None,
+) -> pd.DataFrame:
+    """Selecciona la fila operativa fresca exigiendo meteo, tráfico y aire (Kunak o respaldo GV)."""
+    core_cols = [c for c in CORE_CONTEXT_COLS if c in source.columns]
+    valid_core = source.dropna(subset=core_cols) if core_cols else source.copy()
+    if "traffic_hours" in valid_core.columns:
+        valid_core = valid_core[valid_core["traffic_hours"] >= MIN_VALID_HOURS_DAY]
+    if "weather_hours" in valid_core.columns:
+        valid_core = valid_core[valid_core["weather_hours"] >= MIN_VALID_HOURS_DAY]
+
+    air_cols = [c for c in AIR_BASE_COLS if c in valid_core.columns]
+    valid_frame = valid_core
     if air_cols:
-        # Exigimos al menos dos series de aire para tolerar apagones globales de PM mientras NO2 siga vivo.
+        # Exigimos al menos dos series de aire en Kunak, o respaldo fresco del Gobierno Vasco.
         min_valid_air = min(2, len(air_cols))
-        valid_air_count = valid_frame[air_cols].notna().sum(axis=1)
-        valid_frame = valid_frame[valid_air_count >= min_valid_air]
+        valid_air_count = valid_core[air_cols].notna().sum(axis=1)
+        kunak_ok = valid_air_count >= min_valid_air
+        if gv_fallback_dates:
+            gv_ok = valid_core["date"].dt.strftime("%Y-%m-%d").isin(gv_fallback_dates)
+            valid_frame = valid_core[kunak_ok | gv_ok]
+        else:
+            valid_frame = valid_core[kunak_ok]
 
     source_target = valid_frame[valid_frame["date"] == latest_allowed]
     if source_target.empty:
@@ -345,10 +393,16 @@ def select_fresh_prediction_row(
         row = source_target.iloc[[-1]]
         missing_air = [c for c in air_cols if pd.isna(row[c].iloc[0])]
         if missing_air:
-            log(
-                f"  [WARN] Corte {latest_allowed.date()} sin lectura en {', '.join(missing_air)}; "
-                "resolvemos la línea base desde el respaldo causal de inferencia."
-            )
+            if len(missing_air) == len(air_cols):
+                log(
+                    f"  [WARN] Kunak sin datos en {latest_allowed.date()} (posible token caducado/apagón); "
+                    "usamos respaldo fresco de la red del Gobierno Vasco."
+                )
+            else:
+                log(
+                    f"  [WARN] Corte {latest_allowed.date()} sin lectura en {', '.join(missing_air)}; "
+                    "resolvemos la línea base desde el respaldo causal de inferencia."
+                )
 
     source_date = row["date"].iloc[0]
     if source_date != latest_allowed:
@@ -365,7 +419,10 @@ def select_fresh_prediction_row(
 
 
 def resolve_current_air_baseline(
-    row_series: pd.Series, current_col: str, fill_values: pd.Series
+    row_series: pd.Series,
+    current_col: str,
+    fill_values: pd.Series,
+    gv_day_d: dict[str, float] | None = None,
 ) -> tuple[float | None, str | None]:
     """Resuelve el nivel base causal del día D si la serie objetivo sufrió un apagón temporal."""
     if current_col in row_series.index and pd.notna(row_series[current_col]):
@@ -377,6 +434,18 @@ def resolve_current_air_baseline(
         other_col = f"{contaminant}_{other_zone}"
         if other_col in row_series.index and pd.notna(row_series[other_col]):
             return max(0.0, float(row_series[other_col])), other_col
+
+    if gv_day_d and "_" in current_col:
+        contaminant, _ = current_col.rsplit("_", 1)
+        gv_pol = {"NO2": "no2", "PM10": "pm10", "PM2.5": "pm25"}.get(contaminant)
+        if gv_pol and gv_pol in gv_day_d:
+            ratio_col = f"kunak_gv_ratio_{gv_pol}_14d"
+            ratio = (
+                float(row_series[ratio_col])
+                if ratio_col in row_series.index and pd.notna(row_series[ratio_col])
+                else 1.0
+            )
+            return max(0.0, float(gv_day_d[gv_pol]) * ratio), f"gv_daily_{gv_pol}"
 
     lag_col = f"{current_col}_lag_1d"
     if lag_col in row_series.index and pd.notna(row_series[lag_col]):
@@ -452,6 +521,7 @@ def load_prediction_row(target_date: pd.Timestamp = None) -> tuple[pd.DataFrame,
             source,
             latest_allowed=latest_allowed,
             allow_stale="--allow-stale" in sys.argv,
+            gv_fallback_dates=load_gv_fresh_dates(),
         )
         pred_date = row["date"].iloc[0] + pd.Timedelta(days=1)
     else:
@@ -890,6 +960,8 @@ def predict(models: dict, row: pd.DataFrame, forecast_override: dict = None,
 
     # Determinar el mes de predicción para medianas estacionales
     pred_month = pred_date.month if pred_date is not None else datetime.now().month
+    source_date_val = pd.to_datetime(row["date"].iloc[0], utc=True) if "date" in row.columns else None
+    gv_day_d = load_gv_daily_on_date(source_date_val) if source_date_val is not None else {}
     if pred_date is not None:
         row = add_target_calendar_features(row, pred_date)
 
@@ -928,7 +1000,7 @@ def predict(models: dict, row: pd.DataFrame, forecast_override: dict = None,
         X = X_raw.fillna(fill_values).astype(float)
         current_col = current_air_column(target)
         baseline_val, baseline_source = resolve_current_air_baseline(
-            row.iloc[0], current_col, fill_values
+            row.iloc[0], current_col, fill_values, gv_day_d=gv_day_d
         )
         if baseline_source is not None and current_col in X.columns and pd.isna(X_raw.iloc[0][current_col]):
             # Alineamos la feature del día D con el respaldo usado para reconstruir el residuo.

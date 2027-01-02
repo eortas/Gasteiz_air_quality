@@ -284,7 +284,10 @@ async def main(manual_token: str = None, refresh_history: bool = False):
             print(f"OK ({token[:20]}...)")
         print()
 
+        token_permanently_invalid = False
         for mes_dt, from_date, to_date in rangos:
+            if token_permanently_invalid:
+                break
             es_mes_completo = mes_dt.month != END_DATE.month or mes_dt.year != END_DATE.year
             df_mes = []
             month_errors = 0
@@ -314,7 +317,7 @@ async def main(manual_token: str = None, refresh_history: bool = False):
                     try: data = r.json() if r.status_code == 200 else (None if r.status_code == 403 else {})
                     except: data = {}
 
-                # Token caducado → renovar sesión completa
+                # Token caducado → renovar sesión una sola vez y fallar rápido si sigue en 403.
                 if data is None:
                     print(" sesión caducada, renovando...", end="", flush=True)
                     if browser:
@@ -324,8 +327,18 @@ async def main(manual_token: str = None, refresh_history: bool = False):
                         print("\n  ERROR: no se pudo renovar sesión")
                         errors += 1
                         month_errors += 1
-                        continue
+                        token_permanently_invalid = True
+                        break
                     data = await fetch_mes_async(browser_ctx, token, device_id, from_date, to_date)
+                    if data is None:
+                        print(
+                            "\n  [WARN] Kunak sigue devolviendo HTTP 403 tras renovar sesión "
+                            "(token público caducado en origen). Detenemos la ingesta Kunak."
+                        )
+                        errors += 1
+                        month_errors += 1
+                        token_permanently_invalid = True
+                        break
 
                 if not data:
                     errors += 1

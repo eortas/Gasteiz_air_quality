@@ -285,11 +285,31 @@ def test_select_fresh_row_tolerates_partial_zone_outage_and_predict_fallback():
     selected_no2 = predict_mod.select_fresh_prediction_row(pm_city_out, latest_allowed=cutoff)
     assert selected_no2["date"].iloc[0] == cutoff
 
-    # Si caen casi todas las series de aire en el corte (<= 1/6), el gate sigue abortando.
+    # Si caen casi todas las series de aire en el corte (<= 1/6) y no hay respaldo GV, el gate aborta.
     empty_air = frame.copy()
     empty_air.loc[1, ["NO2_out", "PM10_out", "PM2.5_out"]] = np.nan
     with pytest.raises(RuntimeError):
         predict_mod.select_fresh_prediction_row(empty_air, latest_allowed=cutoff, allow_stale=False)
+
+    # Si Kunak está caído (token 403), pero la red GV tiene datos frescos ese día, se acepta el corte.
+    all_kunak_down = frame.copy()
+    all_kunak_down.loc[1, ["NO2_zbe", "NO2_out", "PM10_zbe", "PM10_out", "PM2.5_zbe", "PM2.5_out"]] = np.nan
+    selected_gv = predict_mod.select_fresh_prediction_row(
+        all_kunak_down,
+        latest_allowed=cutoff,
+        gv_fallback_dates={"2026-12-14"},
+    )
+    assert selected_gv["date"].iloc[0] == cutoff
+
+    # Comprobamos respaldo directo gv_day_d cuando falta Kunak ese día.
+    val_gv, src_gv = predict_mod.resolve_current_air_baseline(
+        pd.Series({"NO2_zbe": np.nan, "kunak_gv_ratio_no2_14d": 0.5}),
+        "NO2_zbe",
+        pd.Series({"NO2_zbe": 10.0}),
+        gv_day_d={"no2": 20.0},
+    )
+    assert val_gv == pytest.approx(10.0)
+    assert src_gv == "gv_daily_no2"
 
     # Comprobamos resolución causal en cadena para baseline ausente.
     fill = pd.Series({"PM10_zbe": 11.0, "fc_HDD_d1": 5.0})
